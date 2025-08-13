@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ArtifactsWorkspaceSettings">
+    <artifacts-to-build>
+      <artifact name="react-example-api:war exploded" />
+    </artifacts-to-build>
+  </component>
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="75fa4e0d-edce-460a-9c7e-f73c42fce0ba" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Comp90054/assignment-1-search-LUOSYrrrr" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Comp90054/assignment-1-search-LUOSYrrrr" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Comp90054/assignment-2-pddl-LUOSYrrrr" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Comp90054/assignment-2-pddl-LUOSYrrrr" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Comp90054/课/高速下载-1742811099CPU网校-www educpu-01.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Comp90054/课/高速下载-1742811099CPU网校-www educpu-01.mp4" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_SWEN90009/example/SC-BlueRing-main/tests/usability test/low fidelity/Usability Test Video.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_SWEN90009/example/SC-BlueRing-main/tests/usability test/low fidelity/Usability Test Video.mp4" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_SWEN90009/example/SC-RedBack-main/prototypes/high fidelity/High-fidelity demo.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_SWEN90009/example/SC-RedBack-main/prototypes/high fidelity/High-fidelity demo.mp4" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libgluegen_rt.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libgluegen_rt.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libjogl_desktop.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libjogl_desktop.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libnativewindow_awt.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libnativewindow_awt.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libnativewindow_macosx.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/natives/macosx-universal/libnativewindow_macosx.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/client/libjsig.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/client/libjsig.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/client/libjvm.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/client/libjvm.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libattach.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libattach.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libawt.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libawt.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libawt_lwawt.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libawt_lwawt.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libdecora_sse.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libdecora_sse.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libdt_socket.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libdt_socket.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libextnet.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libextnet.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libfontmanager.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libfontmanager.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libfreetype.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libfreetype.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libfxplugins.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libfxplugins.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libglass.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libglass.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libglib-lite.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libglib-lite.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libgstreamer-lite.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libgstreamer-lite.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libinstrument.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libinstrument.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libj2gss.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libj2gss.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libj2pcsc.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libj2pcsc.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libj2pkcs11.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libj2pkcs11.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjaas.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjaas.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjava.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjava.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjavafx_font.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjavafx_font.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjavafx_iio.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjavafx_iio.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjavajpeg.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjavajpeg.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjawt.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjawt.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjdwp.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjdwp.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjfxmedia.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjfxmedia.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjfxmedia_avf.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjfxmedia_avf.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjfxwebkit.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjfxwebkit.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjimage.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjimage.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjli.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjli.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjsig.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjsig.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjsound.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libjsound.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/liblcms.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/liblcms.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmanagement.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmanagement.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmanagement_agent.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmanagement_agent.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmanagement_ext.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmanagement_ext.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmlib_image.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libmlib_image.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libnet.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libnet.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libnio.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libnio.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosx.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosx.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxapp.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxapp.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxkrb5.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxkrb5.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxsecurity.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxsecurity.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxui.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libosxui.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprefs.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprefs.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprism_common.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprism_common.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprism_es2.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprism_es2.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprism_sw.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libprism_sw.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/librmi.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/librmi.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libsplashscreen.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libsplashscreen.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libsyslookup.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libsyslookup.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libverify.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libverify.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libzip.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/libzip.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/server/libjsig.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/server/libjsig.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/server/libjvm.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/Home/lib/server/libjvm.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/MacOS/libjli.dylib" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/NetLogo 6.4.0/runtime/Contents/MacOS/libjli.dylib" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../25s1_Swen90004/ltsa.jar alias 2" beforeDir="false" afterPath="$PROJECT_DIR$/../../../25s1_Swen90004/ltsa.jar alias 2" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../jsp-demo/domain_model.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../../jsp-demo/domain_model.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../swen90007-react-example/README.assets/image-20250807205539357.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../swen90007-react-example/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/../../swen90007-react-example/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../swen90007-react-example/api/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../swen90007-react-example/api/.mvn/wrapper/maven-wrapper.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../swen90007-react-example/api/.mvn/wrapper/maven-wrapper.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../swen90007/domain_model.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../advanced/swen20003/siyuanluo-workshops" beforeDir="false" afterPath="$PROJECT_DIR$/../../../advanced/swen20003/siyuanluo-workshops" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../pek/part2/code.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/../../../pek/part2/code.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../swen90016/1113_1728612691.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/../../../swen90016/1113_1728612691.mp4" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
+  </component>
+  <component name="KubernetesApiPersistence">{}</component>
+  <component name="KubernetesApiProvider">{
+  &quot;isMigrated&quot;: true
+}</component>
+  <component name="LogFilters">
+    <option name="FILTER_ERRORS" value="false" />
+    <option name="FILTER_WARNINGS" value="false" />
+    <option name="FILTER_INFO" value="true" />
+    <option name="FILTER_DEBUG" value="true" />
+    <option name="CUSTOM_FILTER" />
+  </component>
+  <component name="MavenImportPreferences">
+    <option name="generalSettings">
+      <MavenGeneralSettings>
+        <option name="mavenHomeTypeForPersistence" value="WRAPPER" />
+      </MavenGeneralSettings>
+    </option>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1
+}</component>
+  <component name="ProjectId" id="31CrDxoic3XrWPJNIqOaB3MV4T0" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Maven.react-example-api [clean].executor": "Run",
+    "Maven.react-example-api [compile].executor": "Run",
+    "Maven.react-example-api [deploy].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "Tomcat Server.Tomcat 10.1.43.executor": "Run",
+    "git-widget-placeholder": "main",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "/Users/siyuanluo/Library/Mobile Documents/com~apple~CloudDocs/STUDY/unimelb/25s2_swen90007/8AM-Express/api",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "Artifacts",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RunManager">
+    <configuration default="true" type="JetRunConfigurationType">
+      <module name="api" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Tomcat 10.1.43" type="#com.intellij.j2ee.web.tomcat.TomcatRunConfigurationFactory" factoryName="Local" APPLICATION_SERVER_NAME="Tomcat 10.1.43" ALTERNATIVE_JRE_ENABLED="false">
+      <option name="COMMON_VM_ARGUMENTS" value="-Djdbc.uri=jdbc:postgresql://localhost:5433/swen90007_react_example -Djdbc.username=swen90007_react_example_owner -Djdbc.password=password -Dcors.origins.ui=http://localhost:3000" />
+      <option name="UPDATING_POLICY" value="redeploy-artifacts" />
+      <deployment>
+        <artifact name="react-example-api:war exploded">
+          <settings>
+            <option name="CONTEXT_PATH" value="/react_example_api_war_exploded" />
+          </settings>
+        </artifact>
+      </deployment>
+      <server-settings>
+        <option name="BASE_DIRECTORY_NAME" value="36d1ce5a-93ef-441a-ac3d-0b189d923b42" />
+      </server-settings>
+      <predefined_log_file enabled="true" id="Tomcat" />
+      <predefined_log_file enabled="true" id="Tomcat Catalina" />
+      <predefined_log_file id="Tomcat Manager" />
+      <predefined_log_file id="Tomcat Host Manager" />
+      <predefined_log_file id="Tomcat Localhost Access" />
+      <RunnerSettings RunnerId="Debug">
+        <option name="DEBUG_PORT" value="56858" />
+      </RunnerSettings>
+      <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Cover">
+        <option name="USE_ENV_VARIABLES" value="true" />
+        <STARTUP>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </STARTUP>
+        <SHUTDOWN>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </SHUTDOWN>
+      </ConfigurationWrapper>
+      <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Debug">
+        <option name="USE_ENV_VARIABLES" value="true" />
+        <STARTUP>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </STARTUP>
+        <SHUTDOWN>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </SHUTDOWN>
+      </ConfigurationWrapper>
+      <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Profile">
+        <option name="USE_ENV_VARIABLES" value="true" />
+        <STARTUP>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </STARTUP>
+        <SHUTDOWN>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </SHUTDOWN>
+      </ConfigurationWrapper>
+      <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Run">
+        <option name="USE_ENV_VARIABLES" value="true" />
+        <STARTUP>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </STARTUP>
+        <SHUTDOWN>
+          <option name="USE_DEFAULT" value="true" />
+          <option name="SCRIPT" value="" />
+          <option name="VM_PARAMETERS" value="" />
+          <option name="PROGRAM_PARAMETERS" value="" />
+        </SHUTDOWN>
+      </ConfigurationWrapper>
+      <method v="2">
+        <option name="Make" enabled="true" />
+        <option name="BuildArtifacts" enabled="true">
+          <artifact name="react-example-api:war exploded" />
+        </option>
+      </method>
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.27812.49" />
+        <option value="bundled-js-predefined-d6986cc7102b-09060db00ec0-JavaScript-IU-251.27812.49" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="75fa4e0d-edce-460a-9c7e-f73c42fce0ba" name="Changes" comment="" />
+      <created>1755038779752</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1755038779752</updated>
+      <workItem from="1755038780748" duration="5048000" />
+      <workItem from="1755045152557" duration="2000" />
+      <workItem from="1755045169250" duration="338000" />
+      <workItem from="1755045509864" duration="446000" />
+      <workItem from="1755046231689" duration="171000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
