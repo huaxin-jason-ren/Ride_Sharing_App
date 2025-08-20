@@ -19,9 +19,9 @@ public class Schedule {
     // The boolean value indicates whether the timeslot is available (true) or not (false).
     private Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots;
     
-    public Schedule(int driverId, String jsonString) throws InvalidScheduleException {
+    public Schedule(int driverId, String timeslotsJsonString) throws InvalidScheduleException {
         this.driverId = driverId;
-        this.timeslots = timeslotsFromJsonString(jsonString);
+        this.timeslots = timeslotsFromJsonString(timeslotsJsonString);
         isValidTimeslots(this.timeslots);
     }
 
