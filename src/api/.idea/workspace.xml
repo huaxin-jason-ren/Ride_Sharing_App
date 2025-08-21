@@ -83,13 +83,6 @@
       <change beforePath="$PROJECT_DIR$/../../../25s2_swen90007/swen90007-react-example/api/.mvn/wrapper/maven-wrapper.jar" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../25s2_swen90007/swen90007-react-example/api/.mvn/wrapper/maven-wrapper.properties" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../25s2_swen90007/swen90007/domain_model.puml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../README.md" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../docs/data-samples/README.md" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../docs/part1/Part 1A/Part-1A.pdf" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../docs/part1/Part 1B/README.md" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../docs/part2/README.md" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../../docs/part3/README.md" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../advanced/swen20003/siyuanluo-workshops" beforeDir="false" afterPath="$PROJECT_DIR$/../../../advanced/swen20003/siyuanluo-workshops" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../pek/part2/code.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/../../../pek/part2/code.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../swen90016/1113_1728612691.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/../../../swen90016/1113_1728612691.mp4" afterDir="false" />
@@ -284,6 +277,8 @@
       <workItem from="1755669631140" duration="7786000" />
       <workItem from="1755677955577" duration="617000" />
       <workItem from="1755739681094" duration="2915000" />
+      <workItem from="1755743568009" duration="22000" />
+      <workItem from="1755743615626" duration="4000" />
     </task>
     <servers />
   </component>
