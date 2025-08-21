@@ -154,6 +154,11 @@
     &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
     &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  },
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;postgresql&quot;
+    ]
   }
 }</component>
   <component name="RunManager">
@@ -164,7 +169,7 @@
       </method>
     </configuration>
     <configuration name="Tomcat 10.1.43" type="#com.intellij.j2ee.web.tomcat.TomcatRunConfigurationFactory" factoryName="Local" APPLICATION_SERVER_NAME="Tomcat 10.1.43" ALTERNATIVE_JRE_ENABLED="false">
-      <option name="COMMON_VM_ARGUMENTS" value="-Djdbc.uri=jdbc:postgresql://localhost:5433/swen90007_react_example -Djdbc.username=swen90007_react_example_owner -Djdbc.password=password -Dcors.origins.ui=http://localhost:3000" />
+      <option name="COMMON_VM_ARGUMENTS" value="-Djdbc.uri=jdbc:postgresql://dpg-d2dt5eq4d50c73bk8j1g-a.oregon-postgres.render.com:5432/swen90007_react_example_eev0?sslmode=require -Djdbc.username=swen90007_react_example_owner -Djdbc.password=jmyVQXYtzd4c1UWt663HgaLUYSaRw6n4 -Dcors.origins.ui=http://localhost:3000" />
       <option name="UPDATING_POLICY" value="redeploy-artifacts" />
       <deployment>
         <artifact name="react-example-api:war exploded">
@@ -279,6 +284,10 @@
       <workItem from="1755739681094" duration="2915000" />
       <workItem from="1755743568009" duration="22000" />
       <workItem from="1755743615626" duration="4000" />
+      <workItem from="1755774318002" duration="49000" />
+      <workItem from="1755776974871" duration="101000" />
+      <workItem from="1755778111259" duration="1978000" />
+      <workItem from="1755780100355" duration="42000" />
     </task>
     <servers />
   </component>
