@@ -30,9 +30,9 @@ public class InMemoryScheduleDao implements ScheduleDao {
     }
 
     @Override
-    public Schedule save(int driverId, Schedule schedule) {
+    public Schedule update(Schedule schedule) {
 
-        store.put(driverId, schedule);
+        store.put(schedule.getDriverId(), schedule);
         return schedule;
     }
 

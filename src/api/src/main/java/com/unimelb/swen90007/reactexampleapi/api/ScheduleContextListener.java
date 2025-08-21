@@ -6,7 +6,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import com.unimelb.swen90007.reactexampleapi.dao.InMemoryScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
-import com.unimelb.swen90007.reactexampleapi.model.ScheduleService;
+import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
 
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;

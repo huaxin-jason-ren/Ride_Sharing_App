@@ -17,5 +17,9 @@ import java.util.Optional;
  */
 public interface ScheduleDao {
     Optional<Schedule> findByDriverId(int driverId);
-    Schedule save(int driverId, Schedule schedule);
+    /**
+     * Upsert semantics: create if absent, otherwise update.
+     * Driver id is read from schedule.getDriverId().
+     */
+    Schedule update(Schedule schedule);
 }

@@ -1,6 +1,9 @@
-package com.unimelb.swen90007.reactexampleapi.model;
+package com.unimelb.swen90007.reactexampleapi.service;
 
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
+import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
+import com.unimelb.swen90007.reactexampleapi.model.InvalidTimeRangeException;
+import com.unimelb.swen90007.reactexampleapi.model.Schedule;
 
 
 /**
@@ -30,24 +33,26 @@ public class ScheduleService {
         return dao.findByDriverId(driverId).orElseGet(() -> Schedule.createBlank(driverId));
     }
 
-    public Schedule addTimeslot(int driverId, int day, int sh, int sm, int eh, int em)
-            throws InvalidTimeRangeException, InvalidScheduleException {
-        var s = get(driverId);
+    public Schedule addTimeslots(int driverId, int day, int sh, int sm, int eh, int em)
+            throws InvalidTimeRangeException {
+        var s = dao.findByDriverId(driverId)
+                .orElseGet(() -> Schedule.createBlank(driverId));
         s.addTimeslots(day, sh, sm, eh, em);
-        return dao.save(driverId, s);
+        return dao.update(s);
     }
 
-    public Schedule removeTimeslot(int driverId, int day, int sh, int sm, int eh, int em)
-            throws InvalidTimeRangeException, InvalidScheduleException {
-        var s = get(driverId);
+    public Schedule removeTimeslots(int driverId, int day, int sh, int sm, int eh, int em)
+            throws InvalidTimeRangeException {
+        var s = dao.findByDriverId(driverId)
+                .orElseGet(() -> Schedule.createBlank(driverId));
         s.removeTimeslots(day, sh, sm, eh, em);
-        return dao.save(driverId, s);
+        return dao.update(s);
     }
 
     public Schedule clear(int driverId) throws InvalidScheduleException {
         // createBlank() construct map → JSON → new Schedule(...)
         var blank = Schedule.createBlank(driverId);
-        return dao.save(driverId, blank);
+        return dao.update(blank);
     }
 }
 

@@ -1,7 +1,7 @@
 package com.unimelb.swen90007.reactexampleapi.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.unimelb.swen90007.reactexampleapi.model.ScheduleService;
+import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
 import com.unimelb.swen90007.reactexampleapi.model.InvalidTimeRangeException;
 import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
 import jakarta.servlet.annotation.WebServlet;
@@ -33,9 +33,19 @@ public class ScheduleResource extends HttpServlet {
     }
 
     // --- GET /schedule?driverId=1 ---
+    // Params:
+    //   query: driverId (int)
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        int driverId = Integer.parseInt(req.getParameter("driverId"));
+        String driverIdRaw = req.getParameter("driverId");
+        int driverId;
+        try {
+            driverId = Integer.parseInt(driverIdRaw);
+        } catch (Exception ex) {
+            badRequest(resp, "driverId must be an integer");
+            return;
+        }
+
         try {
             var schedule = service.get(driverId);
             ok(resp, schedule.getTimeslotsAsString());
@@ -45,40 +55,94 @@ public class ScheduleResource extends HttpServlet {
     }
 
     // --- POST /schedule/timeslots?driverId=1 ---
+    // Params:
+    //   query: driverId (int)
+    //   body:  Timeslot { day, startHour, startMin, endHour, endMin }
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         if (!"/timeslots".equals(path(req))) { resp.sendError(404); return; }
-        int driverId = Integer.parseInt(req.getParameter("driverId"));
-        var body = mapper.readValue(req.getInputStream(), Timeslot.class);
+
+        // 1)check  driverId
+        final String driverIdRaw = req.getParameter("driverId");
+        final int driverId;
         try {
-            var saved = service.addTimeslot(driverId, body.day, body.startHour, body.startMin, body.endHour, body.endMin);
+            driverId = Integer.parseInt(driverIdRaw);
+        } catch (NumberFormatException e) {
+            badRequest(resp, "driverId must be an integer");
+            return;
+        }
+
+        // 2) when wrong body params are given → 400
+        final Timeslot body;
+        try {
+            body = mapper.readValue(req.getInputStream(), Timeslot.class);
+        } catch (IOException e) {
+            badRequest(resp, "Invalid JSON body for timeslot");
+            return;
+        }
+
+        // 3) addTimeslots
+        try {
+            var saved = service.addTimeslots(
+                    driverId, body.day, body.startHour, body.startMin, body.endHour, body.endMin);
             created(resp, saved.getTimeslotsAsString());
         } catch (InvalidTimeRangeException e) {
             badRequest(resp, e.getMessage()); // 400
-        } catch (InvalidScheduleException e) {
-            serverError(resp, "invalid schedule data in storage"); // 500
         }
     }
 
-    // --- DELETE /schedule/timeslots?driverId=1  and  /schedule/clear?driverId=1 ---
+    // --- DELETE /schedule/timeslots?driverId=1 ---
+    // Params:
+    //   query: driverId (int)
+    //   body:  Timeslot { day, startHour, startMin, endHour, endMin }
+    //
+    // AND
+    //
+    // --- DELETE /schedule/clear?driverId=1 ---
+    // Params:
+    //   query: driverId (int)
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String p = path(req);
-        int driverId = Integer.parseInt(req.getParameter("driverId"));
+
+        // 1) check driverId -> 400
+        String driverIdRaw = req.getParameter("driverId");
+        int driverId;
+        try {
+            driverId = Integer.parseInt(driverIdRaw);
+        } catch (Exception ex) {
+            badRequest(resp, "driverId must be an integer");
+            return;
+        }
+
         try {
             if ("/clear".equals(p)) {
                 var cleared = service.clear(driverId);
                 ok(resp, cleared.getTimeslotsAsString());
                 return;
             }
+
             if (!"/timeslots".equals(p)) { resp.sendError(404); return; }
-            var body = mapper.readValue(req.getInputStream(), Timeslot.class);
-            var saved = service.removeTimeslot(driverId, body.day, body.startHour, body.startMin, body.endHour, body.endMin);
+
+            // 2)  when wrong body params are given → 400
+            Timeslot body;
+            try {
+                body = mapper.readValue(req.getInputStream(), Timeslot.class);
+            } catch (IOException ex) {
+                badRequest(resp, "invalid JSON body for timeslot");
+                return;
+            }
+            // 3) removeTimeslot
+
+            var saved = service.removeTimeslots(
+                    driverId, body.day, body.startHour, body.startMin, body.endHour, body.endMin);
             ok(resp, saved.getTimeslotsAsString());
-        } catch (InvalidTimeRangeException e) {
+
+        } catch (InvalidTimeRangeException e) {          // InvalidTimeRangeException → 400
             badRequest(resp, e.getMessage());
-        } catch (InvalidScheduleException e) {
-            serverError(resp, "invalid schedule data in storage");
+        } catch (Exception e) {                          // other error → 500
+            serverError(resp, "unexpected server error");
         }
     }
 
@@ -87,9 +151,12 @@ public class ScheduleResource extends HttpServlet {
     private void serverError(HttpServletResponse r, String msg) throws IOException {
         r.setStatus(500);
         r.setContentType("application/json");
-        mapper.writeValue(r.getOutputStream(), Map.of("message", msg));
+        mapper.writeValue(r.getOutputStream(), Map.of("error", msg));
     }
-    private String path(HttpServletRequest req){ var pi = req.getPathInfo(); return (pi==null)?"":pi; }
+    private String path(HttpServletRequest req){
+        var pi = req.getPathInfo();
+        return (pi==null)?"":pi;
+    }
 
     private void ok(HttpServletResponse r, String json) throws IOException {
         r.setStatus(200);
