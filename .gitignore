@@ -2,12 +2,15 @@ target/
 !/src/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+src/api/out/
+node_modules/
 
 ### IntelliJ IDEA ###
 /src/.idea/modules.xml
 /src/.idea/jarRepositories.xml
 /src/.idea/compiler.xml
 /src/.idea/libraries/
+.idea/
 *.iws
 *.iml
 *.ipr
