@@ -10,6 +10,7 @@ node_modules/
 /src/.idea/jarRepositories.xml
 /src/.idea/compiler.xml
 /src/.idea/libraries/
+.idea/workspace.xml
 .idea/
 *.iws
 *.iml
