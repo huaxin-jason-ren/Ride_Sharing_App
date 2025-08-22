@@ -6,6 +6,7 @@ src/api/out/
 node_modules/
 
 ### IntelliJ IDEA ###
+.idea/
 /src/.idea/modules.xml
 /src/.idea/jarRepositories.xml
 /src/.idea/compiler.xml
@@ -15,6 +16,9 @@ node_modules/
 *.iws
 *.iml
 *.ipr
+/src/api/.idea/artifacts/
+/src/api/.idea/IntelliLang.xml
+/src/api/out/
 
 ### Eclipse ###
 .apt_generated

@@ -182,15 +182,8 @@ public class Schedule {
         if (endHour < HOURS[0] || endHour > HOURS[HOURS.length - 1]) {
             throw new InvalidTimeRangeException("End hour not within range, got: " + endHour);
         }
-        //check min range (0 or 30 min time slot )
-        if (startMin != 0 && startMin != 30) {
-            throw new InvalidTimeRangeException("Start minute must be 0 or 30, got: " + startMin);
-        }
 
-        if (endMin != 0 && endMin != 30) {
-            throw new InvalidTimeRangeException("End minute must be 0 or 30, got: " + endMin);
-        }
-        
+
         // Check minute range
         boolean isMinuteValid = false;
         for (int minute : MINUTES) {
