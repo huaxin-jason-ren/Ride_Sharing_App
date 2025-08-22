@@ -28,15 +28,14 @@ type ToastKind = "success" | "error";
 type Toast = { id: number; kind: ToastKind; text: string };
 
 function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) => void }) {
-    // simple fade/slide animation via inline styles
     return (
         <div
             aria-live="polite"
             aria-atomic="true"
             style={{
                 position: "fixed",
-                top: 20,
-                right: 20,
+                bottom: 50,
+                right: 600,
                 display: "flex",
                 flexDirection: "column",
                 gap: 10,
@@ -48,18 +47,20 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
                     key={t.id}
                     role={t.kind === "error" ? "alert" : "status"}
                     style={{
-                        minWidth: 260,
-                        maxWidth: 380,
+                        minWidth: 450,
+                        maxWidth: 600,
                         padding: "12px 14px",
                         borderRadius: 10,
                         boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
                         color: "#0b2e13",
-                        background: t.kind === "success" ? "linear-gradient(0deg,#d1fae5,#ecfdf5)" : "linear-gradient(0deg,#fee2e2,#fef2f2)",
+                        background:
+                            t.kind === "success"
+                                ? "linear-gradient(0deg,#d1fae5,#ecfdf5)"
+                                : "linear-gradient(0deg,#fee2e2,#fef2f2)",
                         border: `1px solid ${t.kind === "success" ? "#34d399" : "#f87171"}`,
-                        transition: "transform 200ms ease, opacity 200ms ease",
                     }}
                 >
-                    <div style={{ fontWeight: 600, marginBottom: 4, color: t.kind === "success" ? "#065f46" : "#7f1d1d" }}>
+                    <div style={{ fontWeight: 700, marginBottom: 8, color: t.kind === "success" ? "#065f46" : "#7f1d1d" }}>
                         {t.kind === "success" ? "Success" : "Error"}
                     </div>
                     <div style={{ color: t.kind === "success" ? "#064e3b" : "#991b1b" }}>{t.text}</div>
@@ -67,7 +68,7 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
                         onClick={() => remove(t.id)}
                         aria-label="Dismiss"
                         style={{
-                            marginTop: 8,
+                            marginTop: 12,
                             background: "transparent",
                             border: 0,
                             color: t.kind === "success" ? "#065f46" : "#7f1d1d",
@@ -85,7 +86,7 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
     );
 }
 
-/** Constants */
+/** Short day labels */
 const DAYS = [
     { label: "Monday", value: 1 },
     { label: "Tuesday", value: 2 },
@@ -151,8 +152,7 @@ function scheduleToWindows(s: ScheduleDTO): WindowInput[] {
 
             if (cur.on && !runStart) runStart = { h: cur.h, m: cur.m };
             if (runStart && cur.on && !nextOn) {
-                // end exactly at last true instant
-                push(runStart, { h: cur.h, m: cur.m });
+                push(runStart, { h: cur.h, m: cur.m }); // end at last true instant
                 runStart = null;
             }
         }
@@ -162,10 +162,9 @@ function scheduleToWindows(s: ScheduleDTO): WindowInput[] {
 }
 
 export default function AvailabilityPage() {
-    // ---------- toast state (INSIDE component) ----------
+    /** Toasts only (no duplicate banner) */
     const [toasts, setToasts] = useState<Toast[]>([]);
     const nextToastId = useMemo(() => ({ v: 1 }), []);
-
     function showToast(kind: ToastKind, text: string, ms = 2200) {
         const id = nextToastId.v++;
         setToasts((t) => [...t, { id, kind, text }]);
@@ -175,7 +174,6 @@ export default function AvailabilityPage() {
         setToasts((t) => t.filter((x) => x.id !== id));
     }
 
-    // ---------- form + data state ----------
     const [form, setForm] = useState<WindowInput>({
         day: 1,
         startHour: 0,
@@ -187,14 +185,9 @@ export default function AvailabilityPage() {
     const [rawSchedule, setRawSchedule] = useState<string>("");
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [banner, setBanner] = useState<{ kind: "ok" | "err"; text: string } | null>(
-        null
-    ); // kept for large inline messages if desired
 
-    /** Load schedule from backend and render as windows/table */
     async function loadSchedule() {
         setLoading(true);
-        setBanner(null);
         try {
             const res = await fetch(`${API_BASE}/schedule?driverId=${DRIVER_ID}`);
             if (!res.ok) throw new Error(await res.text());
@@ -202,8 +195,7 @@ export default function AvailabilityPage() {
             setRawSchedule(JSON.stringify(data, null, 2));
             setWindows(scheduleToWindows(data));
         } catch (e: any) {
-            setBanner({ kind: "err", text: e?.message ?? "Failed to load schedule" });
-            showToast("error", "Failed to load schedule");
+            showToast("error", e?.message ?? "Failed to load schedule");
         } finally {
             setLoading(false);
         }
@@ -214,19 +206,16 @@ export default function AvailabilityPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    /** Handlers */
     const onChange = (patch: Partial<WindowInput>) =>
         setForm((prev) => ({ ...prev, ...patch }));
 
     async function addWindow() {
         const v = validate(form);
         if (v) {
-            setBanner({ kind: "err", text: v });
             showToast("error", v);
             return;
         }
         setSaving(true);
-        setBanner(null);
         try {
             const res = await fetch(
                 `${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`,
@@ -237,14 +226,10 @@ export default function AvailabilityPage() {
                 }
             );
             if (!res.ok) throw new Error(await res.text());
-            setBanner({ kind: "ok", text: "Timeslot saved." });
-            showToast("success", "Timeslot saved successfully");
-
+            showToast("success", "Timeslot saved");
             await loadSchedule();
         } catch (e: any) {
-            const msg = e?.message ?? "Save failed";
-            setBanner({ kind: "err", text: msg });
-            showToast("error", msg);
+            showToast("error", e?.message ?? "Save failed");
         } finally {
             setSaving(false);
         }
@@ -252,7 +237,6 @@ export default function AvailabilityPage() {
 
     async function removeWindow(w: WindowInput) {
         setSaving(true);
-        setBanner(null);
         try {
             const res = await fetch(
                 `${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`,
@@ -263,13 +247,10 @@ export default function AvailabilityPage() {
                 }
             );
             if (!res.ok) throw new Error(await res.text());
-            setBanner({ kind: "ok", text: "Timeslot removed." });
             showToast("success", "Timeslot removed");
             await loadSchedule();
         } catch (e: any) {
-            const msg = e?.message ?? "Remove failed";
-            setBanner({ kind: "err", text: msg });
-            showToast("error", msg);
+            showToast("error", e?.message ?? "Remove failed");
         } finally {
             setSaving(false);
         }
@@ -277,69 +258,46 @@ export default function AvailabilityPage() {
 
     async function clearAll() {
         setSaving(true);
-        setBanner(null);
         try {
             const res = await fetch(
                 `${API_BASE}/schedule/clear?driverId=${DRIVER_ID}`,
                 { method: "DELETE" }
             );
             if (!res.ok) throw new Error(await res.text());
-            setBanner({ kind: "ok", text: "All timeslots cleared." });
             showToast("success", "All timeslots cleared");
             await loadSchedule();
         } catch (e: any) {
-            const msg = e?.message ?? "Clear failed";
-            setBanner({ kind: "err", text: msg });
-            showToast("error", msg);
+            showToast("error", e?.message ?? "Clear failed");
         } finally {
             setSaving(false);
         }
     }
 
-    /** UI */
     return (
         <div style={{ maxWidth: 720, margin: "24px auto", fontFamily: "system-ui, sans-serif" }}>
             <h1>Driver Availability</h1>
 
-            {/* Pretty toasts */}
+            {/* Toasts at bottom */}
             <ToastHost toasts={toasts} remove={removeToast} />
-
-            {/* Optional inline banner (kept for larger messages) */}
-            {banner && (
-                <div
-                    role={banner.kind === "err" ? "alert" : "status"}
-                    style={{
-                        padding: 10,
-                        border: "1px solid",
-                        marginBottom: 12,
-                        background: banner.kind === "err" ? "#fef2f2" : "#ecfdf5",
-                        borderColor: banner.kind === "err" ? "#fecaca" : "#bbf7d0",
-                        color: banner.kind === "err" ? "#7f1d1d" : "#065f46",
-                        borderRadius: 8,
-                    }}
-                >
-                    {banner.text}
-                </div>
-            )}
 
             {loading && <div>Loading…</div>}
 
             {/* ==== FORM ==== */}
             <section
                 style={{
-                    border: "1px solid #ddd",
+                    border: "2px solid #ddd",
                     borderRadius: 8,
                     padding: 16,
-                    marginBottom: 16,
+                    marginBottom: 20, // more gap between sections
                 }}
             >
-                <h2 style={{ marginTop: 0, fontSize: 18 }}>Add availability window</h2>
+                <h2 style={{ marginTop: 0, fontSize: 18 }}>Add Availability Window</h2>
 
                 <div
                     style={{
                         display: "grid",
-                        gridTemplateColumns: "140px 1fr 120px 1fr",
-                        gap: 8,
+                        gridTemplateColumns: "110px 1fr 120px 1fr", // narrower first column
+                        gap: 10,
                         alignItems: "center",
                     }}
                 >
@@ -348,7 +306,7 @@ export default function AvailabilityPage() {
                         id="day"
                         value={form.day}
                         onChange={(e) => onChange({ day: Number(e.target.value) })}
-                        style={{ gridColumn: "2 / span 3" }}
+                        style={{ gridColumn: "2 / span 3", maxWidth: 180 }} // shorten control
                     >
                         {DAYS.map((d) => (
                             <option key={d.value} value={d.value}>
@@ -403,7 +361,7 @@ export default function AvailabilityPage() {
                         <option value={30}>30</option>
                     </select>
 
-                    <div style={{ gridColumn: "1 / -1", marginTop: 8 }}>
+                    <div style={{ gridColumn: "1 / -1", marginTop: 10 }}>
                         <button onClick={addWindow} disabled={saving}>
                             {saving ? "Saving…" : "Save window"}
                         </button>
@@ -412,8 +370,15 @@ export default function AvailabilityPage() {
             </section>
 
             {/* ==== WINDOWS TABLE ==== */}
-            <section>
-                <h2 style={{ fontSize: 18 }}>Current windows</h2>
+            <section
+                style={{
+                border: "2px solid #ddd",
+                borderRadius: 8,
+                padding: 12,
+                marginBottom: 12, // more gap between sections
+                }}
+            >
+                <h2 style={{ fontSize: 18 }}>Current Windows</h2>
                 {windows.length === 0 ? (
                     <p>No windows configured.</p>
                 ) : (
@@ -451,7 +416,7 @@ export default function AvailabilityPage() {
                     </table>
                 )}
 
-                <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+                <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
                     <button onClick={clearAll} disabled={saving || windows.length === 0}>
                         Clear all
                     </button>
@@ -463,7 +428,7 @@ export default function AvailabilityPage() {
 
             {/* Raw JSON for debugging / demo */}
             <details style={{ marginTop: 16 }}>
-                <summary>Raw schedule (from GET)</summary>
+                <summary>Raw schedule (For Debugging)</summary>
                 <pre
                     style={{
                         whiteSpace: "pre-wrap",
@@ -476,9 +441,11 @@ export default function AvailabilityPage() {
         </pre>
             </details>
 
-            <p style={{ marginTop: 16, color: "#666" }}>
-                Minutes allowed: 0 or 30. Start time must be before End time.
-            </p>
+            <div style={{ marginTop: 16, color: "#666" }}>
+                <p>1. Minutes allowed: 0 or 30.</p>
+                <p>2. Start time must be before End time.</p>
+            </div>
         </div>
     );
 }
+
