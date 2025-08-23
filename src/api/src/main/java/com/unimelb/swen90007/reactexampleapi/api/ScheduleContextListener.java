@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import com.unimelb.swen90007.reactexampleapi.dao.ConnectionProvider;
 import com.unimelb.swen90007.reactexampleapi.dao.InMemoryScheduleDao;
+import com.unimelb.swen90007.reactexampleapi.dao.PostgresScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
 
@@ -39,8 +41,18 @@ public class ScheduleContextListener implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent sce) {
         // 1) Create the DAO and Service layer.
-        // Currently using an in-memory DAO (no database). All schedules are lost when app restarts.
-        ScheduleDao dao = new InMemoryScheduleDao();
+
+        String url  = System.getProperty("jdbc.uri",
+                System.getenv().getOrDefault("JDBC_URI", ""));
+        String user = System.getProperty("jdbc.username",
+                System.getenv().getOrDefault("JDBC_USERNAME", ""));
+        String pass = System.getProperty("jdbc.password",
+                System.getenv().getOrDefault("JDBC_PASSWORD", ""));
+
+        ConnectionProvider cp = new ConnectionProvider(url, user, pass);
+        cp.init();
+
+        ScheduleDao dao = new PostgresScheduleDao(cp);
         //ScheduleDao dao = new PostgresScheduleDao();
         var service = new ScheduleService(dao);
         sce.getServletContext().setAttribute(SCHEDULE_SERVICE, service);
