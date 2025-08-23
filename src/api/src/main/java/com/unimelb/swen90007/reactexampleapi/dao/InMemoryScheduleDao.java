@@ -1,6 +1,5 @@
 package com.unimelb.swen90007.reactexampleapi.dao;
 
-import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
 import com.unimelb.swen90007.reactexampleapi.model.Schedule;
 
 import java.util.Optional;
@@ -25,12 +24,12 @@ public class InMemoryScheduleDao implements ScheduleDao {
     private final ConcurrentMap<Integer, Schedule> store = new ConcurrentHashMap<>();
 
     @Override
-    public Optional<Schedule> findByDriverId(int driverId) {
+    public Optional<Schedule> findScheduleByDriverId(int driverId) {
         return Optional.ofNullable(store.get(driverId));
     }
 
     @Override
-    public Schedule update(Schedule schedule) {
+    public Schedule updateSchedule(Schedule schedule) {
 
         store.put(schedule.getDriverId(), schedule);
         return schedule;

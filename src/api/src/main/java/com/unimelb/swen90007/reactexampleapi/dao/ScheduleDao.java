@@ -16,10 +16,10 @@ import java.util.Optional;
  * - {@code save}: Persist/replace the schedule for a given driverId.
  */
 public interface ScheduleDao {
-    Optional<Schedule> findByDriverId(int driverId);
+    Optional<Schedule> findScheduleByDriverId(int driverId);
     /**
      * Upsert semantics: create if absent, otherwise update.
      * Driver id is read from schedule.getDriverId().
      */
-    Schedule update(Schedule schedule);
+    Schedule updateSchedule(Schedule schedule);
 }
