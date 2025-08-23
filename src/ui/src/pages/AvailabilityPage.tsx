@@ -1,27 +1,34 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * Config
- * If REACT_APP_API_BASE_URL is not set in .env, it falls back to localhost.
  */
 const API_BASE =
     process.env.REACT_APP_API_BASE_URL ??
     "http://localhost:8080/react_example_api_war_exploded";
 const DRIVER_ID = 1;
 
-/** Types that match your schedule shape: day -> hour -> {0:boolean, 30:boolean} */
+/** Backend DTO: day -> hour -> {0,30} */
 type HalfHourFlags = { 0: boolean; 30: boolean };
 type DayHours = Record<string, HalfHourFlags>; // "0".."23"
-type ScheduleDTO = Record<string, DayHours>; // "1".."7"
+type ScheduleDTO = Record<string, DayHours>;   // "1".."7"
 
-/** UI model for a window (uses INCLUSIVE END BLOCK semantics) */
-type WindowBlockInput = {
-    day: number;                // 1..7
-    startHour: number;          // 0..23
-    startBlockMin: 0 | 30;      // block start minute
-    endBlockHour: number;       // 0..23
-    endBlockMin: 0 | 30;        // INCLUSIVE last 30-min block
+/** Window (endBlock is inclusive) */
+type WindowBlock = {
+    day: number;
+    startHour: number;
+    startBlockMin: 0 | 30;
+    endBlockHour: number;
+    endBlockMin: 0 | 30;
 };
+
+/** Grid tuning */
+const ROW_HEIGHT = 16;
+const BORDER_COLOR = "#e5e7eb"; // slate-200
+const HOUR_LINE = "#cbd5e1";    // slate-300
+const OFF_BG = "#fff";
+const ON_BG = "#a7f3d0";        // emerald-200
+const ON_STROKE = "#059669";    // emerald-600
 
 /** Toasts */
 type ToastKind = "success" | "error";
@@ -34,8 +41,9 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
             aria-atomic="true"
             style={{
                 position: "fixed",
-                bottom: 50,
-                right: 600,
+                bottom: 24,
+                left: "50%",
+                transform: "translateX(-50%)",
                 display: "flex",
                 flexDirection: "column",
                 gap: 10,
@@ -47,12 +55,12 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
                     key={t.id}
                     role={t.kind === "error" ? "alert" : "status"}
                     style={{
-                        minWidth: 450,
-                        maxWidth: 600,
+                        minWidth: 420,
+                        maxWidth: 640,
                         padding: "12px 14px",
                         borderRadius: 10,
                         boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
-                        color: "#0b2e13",
+                        color: t.kind === "success" ? "#064e3b" : "#991b1b",
                         background:
                             t.kind === "success"
                                 ? "linear-gradient(0deg,#d1fae5,#ecfdf5)"
@@ -60,15 +68,15 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
                         border: `1px solid ${t.kind === "success" ? "#34d399" : "#f87171"}`,
                     }}
                 >
-                    <div style={{ fontWeight: 700, marginBottom: 8, color: t.kind === "success" ? "#065f46" : "#7f1d1d" }}>
+                    <div style={{ fontWeight: 700, marginBottom: 6, color: t.kind === "success" ? "#065f46" : "#7f1d1d" }}>
                         {t.kind === "success" ? "Success" : "Error"}
                     </div>
-                    <div style={{ color: t.kind === "success" ? "#064e3b" : "#991b1b" }}>{t.text}</div>
+                    <div>{t.text}</div>
                     <button
                         onClick={() => remove(t.id)}
                         aria-label="Dismiss"
                         style={{
-                            marginTop: 12,
+                            marginTop: 8,
                             background: "transparent",
                             border: 0,
                             color: t.kind === "success" ? "#065f46" : "#7f1d1d",
@@ -86,133 +94,100 @@ function ToastHost({ toasts, remove }: { toasts: Toast[]; remove: (id: number) =
     );
 }
 
-/** Day labels */
+/** Labels */
 const DAYS = [
-    { label: "Monday", value: 1 },
-    { label: "Tuesday", value: 2 },
-    { label: "Wednesday", value: 3 },
-    { label: "Thursday", value: 4 },
-    { label: "Friday", value: 5 },
-    { label: "Saturday", value: 6 },
-    { label: "Sunday", value: 7 },
+    { label: "Sun", value: 7 },
+    { label: "Mon", value: 1 },
+    { label: "Tue", value: 2 },
+    { label: "Wed", value: 3 },
+    { label: "Thu", value: 4 },
+    { label: "Fri", value: 5 },
+    { label: "Sat", value: 6 },
 ];
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const DAY_FULL: Record<number, string> = {
+    1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday"
+};
 
-/** Helpers */
 const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 const toHHMM = (h: number, m: number) => `${pad(h)}:${pad(m)}`;
 
-/** Display helper: convert an INCLUSIVE end block to an exclusive human end time (+30 mins) */
-function toHHMMDisplayEnd(endBlockHour: number, endBlockMin: 0 | 30) {
-    let h = endBlockHour;
-    let m: 0 | 30 = endBlockMin;
-    if (m === 0) {
-        m = 30;
-    } else {
-        m = 0;
-        h = h + 1;
-    }
-    if (h === 24 && m === 0) return "24:00"; // display only; model stays 0..23
-    return toHHMM(h, m);
+/** 48 half-hours */
+const SLOTS = Array.from({ length: 48 }, (_, i) => {
+    const h = Math.floor(i / 2);
+    const m = (i % 2 ? 30 : 0) as 0 | 30;
+    return { h, m, label: `${pad(h)}:${m === 0 ? "00" : "30"}` };
+});
+const toIndex = (h: number, m: 0 | 30) => h * 2 + (m === 30 ? 1 : 0);
+
+/** Display helper: inclusive block -> exclusive end string (+30min) */
+function toDisplayEnd(h: number, m: 0 | 30) {
+    let hh = h, mm: 0 | 30 = m;
+    if (mm === 0) mm = 30; else { mm = 0; hh += 1; }
+    return hh === 24 && mm === 0 ? "24:00" : toHHMM(hh, mm);
 }
 
-/** Validate (inclusive end BLOCK): allow equality for single 30-min slot */
-function validate(w: WindowBlockInput): string | null {
-    if (w.day < 1 || w.day > 7) return "Day must be 1–7.";
-    if (w.startHour < 0 || w.startHour > 23 || w.endBlockHour < 0 || w.endBlockHour > 23)
-        return "Hour must be 0–23.";
-    if (!([0, 30] as const).includes(w.startBlockMin) || !([0, 30] as const).includes(w.endBlockMin))
-        return "Minute must be 0 or 30.";
-
-    const s = w.startHour * 60 + w.startBlockMin;     // inclusive start block
-    const e = w.endBlockHour * 60 + w.endBlockMin;    // inclusive end block
-
-    if (s > e) return "Start block must be ≤ end block.";
-    // NOTE: equality is valid (exactly one 30-min slot). Do NOT reject s === e.
-    return null;
-}
-
-/** Convert GET /schedule to windows using inclusive end: [start, last_true] (BLOCKS) */
-function scheduleToWindows(s: ScheduleDTO): WindowBlockInput[] {
-    const out: WindowBlockInput[] = [];
-
+/** Convert DTO -> windows (runs of true, end block inclusive) */
+function scheduleToWindows(s: ScheduleDTO): WindowBlock[] {
+    const out: WindowBlock[] = [];
     for (let day = 1; day <= 7; day++) {
         const hours = s?.[String(day)];
         if (!hours) continue;
-
-        type Step = { h: number; m: 0 | 30; on: boolean };
-        const steps: Step[] = [];
-
-        for (let h = 0; h <= 23; h++) {
-            const flags = (hours as any)?.[String(h)] as HalfHourFlags | undefined;
-            steps.push({ h, m: 0, on: !!flags?.[0] });
-            steps.push({ h, m: 30, on: !!flags?.[30] });
-        }
-
-        let runStart: { h: number; m: 0 | 30 } | null = null;
-
-        const push = (start: { h: number; m: 0 | 30 }, end: { h: number; m: 0 | 30 }) => {
-            out.push({
-                day,
-                startHour: start.h,
-                startBlockMin: start.m,
-                endBlockHour: end.h,
-                endBlockMin: end.m,
-            });
-        };
-
-        for (let i = 0; i < steps.length; i++) {
-            const cur = steps[i];
-            const isLast = i === steps.length - 1;
-            const nextOn = !isLast ? steps[i + 1].on : false;
-
-            if (cur.on && !runStart) runStart = { h: cur.h, m: cur.m };
-            if (runStart && cur.on && !nextOn) {
-                push(runStart, { h: cur.h, m: cur.m }); // end at last true instant (inclusive block)
+        const flags: boolean[] = SLOTS.map(({ h, m }) => !!hours?.[String(h)]?.[m]);
+        let runStart: number | null = null;
+        flags.forEach((on, idx) => {
+            const nextOn = idx < flags.length - 1 ? flags[idx + 1] : false;
+            if (on && runStart === null) runStart = idx;
+            if (runStart !== null && on && !nextOn) {
+                const sIdx = runStart, eIdx = idx;
+                const sH = Math.floor(sIdx / 2), sM = (sIdx % 2 ? 30 : 0) as 0 | 30;
+                const eH = Math.floor(eIdx / 2), eM = (eIdx % 2 ? 30 : 0) as 0 | 30;
+                out.push({ day, startHour: sH, startBlockMin: sM, endBlockHour: eH, endBlockMin: eM });
                 runStart = null;
             }
-        }
+        });
     }
-
     return out;
 }
 
-/** Map UI model (blocks) -> server payload keys (keep inclusive end as-is) */
-function toServerPayload(w: WindowBlockInput) {
-    return {
-        day: w.day,
-        startHour: w.startHour,
-        startMin: w.startBlockMin,
-        endHour: w.endBlockHour,
-        endMin: w.endBlockMin, // inclusive end block (backend already supports start==end)
-    };
+/** Empty schedule */
+function emptySchedule(): ScheduleDTO {
+    const baseHour: HalfHourFlags = { 0: false, 30: false };
+    const hours: DayHours = Object.fromEntries(
+        Array.from({ length: 24 }, (_, h) => [String(h), { ...baseHour }])
+    );
+    return Object.fromEntries(
+        Array.from({ length: 7 }, (_, i) => [String(i + 1), JSON.parse(JSON.stringify(hours))])
+    );
 }
 
+/** Server payload key mapping (inclusive end) */
+const toServerPayload = (w: WindowBlock) => ({
+    day: w.day,
+    startHour: w.startHour,
+    startMin: w.startBlockMin,
+    endHour: w.endBlockHour,
+    endMin: w.endBlockMin,
+});
+
 export default function AvailabilityPage() {
-    /** Toasts only (no duplicate banner) */
+    /** Toasts */
     const [toasts, setToasts] = useState<Toast[]>([]);
     const nextToastId = useMemo(() => ({ v: 1 }), []);
-    function showToast(kind: ToastKind, text: string, ms = 2200) {
+    const showToast = (kind: ToastKind, text: string, ms = 2200) => {
         const id = nextToastId.v++;
         setToasts((t) => [...t, { id, kind, text }]);
         if (ms > 0) setTimeout(() => removeToast(id), ms);
-    }
-    function removeToast(id: number) {
-        setToasts((t) => t.filter((x) => x.id !== id));
-    }
+    };
+    const removeToast = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));
 
-    const [form, setForm] = useState<WindowBlockInput>({
-        day: 1,
-        startHour: 0,
-        startBlockMin: 0,
-        endBlockHour: 0,
-        endBlockMin: 0,
-    });
-    const [windows, setWindows] = useState<WindowBlockInput[]>([]);
+    /** State */
+    const [schedule, setSchedule] = useState<ScheduleDTO>(emptySchedule());
     const [rawSchedule, setRawSchedule] = useState<string>("");
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [dirty, setDirty] = useState(false);
 
+    /** Load from backend */
     async function loadSchedule() {
         setLoading(true);
         try {
@@ -220,7 +195,22 @@ export default function AvailabilityPage() {
             if (!res.ok) throw new Error(await res.text());
             const data: ScheduleDTO = await res.json();
             setRawSchedule(JSON.stringify(data, null, 2));
-            setWindows(scheduleToWindows(data));
+            setSchedule(() => {
+                const base = emptySchedule();
+                for (let d = 1; d <= 7; d++) {
+                    const day = data[String(d)];
+                    if (!day) continue;
+                    for (let h = 0; h <= 23; h++) {
+                        const f = day[String(h)];
+                        base[String(d)][String(h)] = {
+                            0: !!f?.[0],
+                            30: !!f?.[30],
+                        };
+                    }
+                }
+                return base;
+            });
+            setDirty(false);
         } catch (e: any) {
             showToast("error", e?.message ?? "Failed to load schedule");
         } finally {
@@ -228,33 +218,65 @@ export default function AvailabilityPage() {
         }
     }
 
+    useEffect(() => { loadSchedule(); /* eslint-disable-next-line */ }, []);
+
+    /** Drag-to-paint */
+    const draggingRef = useRef(false);
+    const paintValueRef = useRef<boolean>(false);
+
+    const onCellPointerDown = (e: React.PointerEvent, day: number, h: number, m: 0 | 30) => {
+        e.preventDefault();
+        const current = schedule[String(day)][String(h)][m];
+        draggingRef.current = true;
+        paintValueRef.current = !current;
+        setSchedule((prev) => {
+            const next = structuredClone(prev);
+            (next[String(day)][String(h)][m] as boolean) = !current;
+            return next;
+        });
+        setDirty(true);
+    };
+    const onCellPointerEnter = (_e: React.PointerEvent, day: number, h: number, m: 0 | 30) => {
+        if (!draggingRef.current) return;
+        const value = paintValueRef.current;
+        setSchedule((prev) => {
+            const next = structuredClone(prev);
+            (next[String(day)][String(h)][m] as boolean) = value;
+            return next;
+        });
+        setDirty(true);
+    };
+    const onPointerUpAnywhere = () => (draggingRef.current = false);
+
     useEffect(() => {
-        loadSchedule();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        const up = () => (draggingRef.current = false);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+        return () => {
+            window.removeEventListener("pointerup", up);
+            window.removeEventListener("pointercancel", up);
+        };
     }, []);
 
-    const onChange = (patch: Partial<WindowBlockInput>) =>
-        setForm((prev) => ({ ...prev, ...patch }));
-
-    async function addWindow() {
-        const v = validate(form);
-        if (v) {
-            showToast("error", v);
-            return;
-        }
+    /** Persist helpers */
+    async function saveGrid() {
         setSaving(true);
         try {
-            const res = await fetch(
-                `${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`,
-                {
+            const windows = scheduleToWindows(schedule);
+            const clearRes = await fetch(`${API_BASE}/schedule/clear?driverId=${DRIVER_ID}`, { method: "DELETE" });
+            if (!clearRes.ok) throw new Error(await clearRes.text());
+
+            for (const w of windows) {
+                const res = await fetch(`${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(toServerPayload(form)),
-                }
-            );
-            if (!res.ok) throw new Error(await res.text());
-            showToast("success", "Timeslot saved");
-            await loadSchedule();
+                    body: JSON.stringify(toServerPayload(w)),
+                });
+                if (!res.ok) throw new Error(await res.text());
+            }
+            showToast("success", "Availability saved");
+            setDirty(false);
+            await loadSchedule(); // refresh from source of truth
         } catch (e: any) {
             showToast("error", e?.message ?? "Save failed");
         } finally {
@@ -262,185 +284,179 @@ export default function AvailabilityPage() {
         }
     }
 
-    async function removeWindow(w: WindowBlockInput) {
-        setSaving(true);
-        try {
-            const res = await fetch(
-                `${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`,
-                {
-                    method: "DELETE",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(toServerPayload(w)),
-                }
-            );
-            if (!res.ok) throw new Error(await res.text());
-            showToast("success", "Timeslot removed");
-            await loadSchedule();
-        } catch (e: any) {
-            showToast("error", e?.message ?? "Remove failed");
-        } finally {
-            setSaving(false);
-        }
+    async function clearAll() {
+        // local clear only; still needs Save to persist
+        setSchedule(emptySchedule());
+        setRawSchedule("{}");
+        setDirty(true);
+        showToast("success", "Cleared grid. Click Save to persist.", 2500);
     }
 
-    async function clearAll() {
-        setSaving(true);
-        try {
-            const res = await fetch(
-                `${API_BASE}/schedule/clear?driverId=${DRIVER_ID}`,
-                { method: "DELETE" }
-            );
-            if (!res.ok) throw new Error(await res.text());
-            showToast("success", "All timeslots cleared");
-            await loadSchedule();
-        } catch (e: any) {
-            showToast("error", e?.message ?? "Clear failed");
-        } finally {
-            setSaving(false);
-        }
-    }
+    /** Warn on leave if dirty */
+    useEffect(() => {
+        const handler = (e: BeforeUnloadEvent) => {
+            if (!dirty) return;
+            e.preventDefault();
+            e.returnValue = "";
+        };
+        window.addEventListener("beforeunload", handler);
+        return () => window.removeEventListener("beforeunload", handler);
+    }, [dirty]);
+
+    /** Windows for table view */
+    const windows = useMemo(() => scheduleToWindows(schedule), [schedule]);
 
     return (
-        <div style={{ maxWidth: 720, margin: "24px auto", fontFamily: "system-ui, sans-serif" }}>
-            <h1>Driver Availability</h1>
+        <div
+            style={{
+                maxWidth: 960,
+                margin: "24px auto",
+                fontFamily: "system-ui, sans-serif",
+                userSelect: "none",
+            }}
+            onPointerUp={onPointerUpAnywhere}
+            onPointerCancel={onPointerUpAnywhere}
+        >
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <h1 style={{ margin: 0 }}>Driver Availability</h1>
+                {dirty && (
+                    <span
+                        aria-live="polite"
+                        style={{
+                            fontSize: 12,
+                            padding: "2px 8px",
+                            borderRadius: 999,
+                            background: "#fff7ed",
+                            color: "#9a3412",
+                            border: "1px solid #fdba74",
+                        }}
+                    >
+            Unsaved changes
+          </span>
+                )}
+            </div>
 
-            {/* Toasts at bottom (custom coordinates kept as provided) */}
             <ToastHost toasts={toasts} remove={removeToast} />
 
-            {loading && <div>Loading…</div>}
+            {loading && <div style={{ marginTop: 8 }}>Loading…</div>}
 
-            {/* ==== FORM ==== */}
+            {/* ==== GRID SECTION ==== */}
             <section
                 style={{
                     border: "2px solid #ddd",
                     borderRadius: 8,
                     padding: 16,
+                    marginTop: 12,
                     marginBottom: 20,
                 }}
             >
-                <h2 style={{ marginTop: 0, fontSize: 18 }}>Add Availability Window</h2>
+                <h2 style={{ marginTop: 0, fontSize: 18 }}>Edit Weekly Availability</h2>
+                <p style={{ marginTop: 0, color: "#666" }}>
+                    Click or drag to toggle 30‑minute blocks. Changes are local until you press <strong>Save</strong>.
+                </p>
 
-                {/* Day row */}
-                <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 10, marginBottom: 12 }}>
-                    <label htmlFor="day" style={{ alignSelf: "center" }}>Day</label>
-                    <select
-                        id="day"
-                        value={form.day}
-                        onChange={(e) => onChange({ day: Number(e.target.value) })}
-                        style={{ maxWidth: 220 }}
-                    >
-                        {DAYS.map((d) => (
-                            <option key={d.value} value={d.value}>
-                                {d.label}
-                            </option>
-                        ))}
-                    </select>
+                <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 8 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span style={{ width: 14, height: 14, background: ON_BG, boxShadow: `inset 0 0 0 2px ${ON_STROKE}`, borderRadius: 2 }} />
+            <span style={{ color: "#334155", fontSize: 12 }}>Available</span>
+          </span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span style={{ width: 14, height: 14, background: OFF_BG, boxShadow: `inset 0 0 0 1px ${BORDER_COLOR}`, borderRadius: 2 }} />
+            <span style={{ color: "#334155", fontSize: 12 }}>Unavailable</span>
+          </span>
                 </div>
 
-                {/* Start / End groups side-by-side */}
+                {/* Grid */}
                 <div
                     style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        gap: 16,
-                        alignItems: "start",
+                        gridTemplateColumns: "72px repeat(7, 1fr)",
+                        gap: 0,
+                        borderTop: `1px solid ${BORDER_COLOR}`,
+                        borderLeft: `1px solid ${BORDER_COLOR}`,
                     }}
                 >
-                    {/* START group */}
-                    <fieldset
-                        style={{
-                            border: "1px solid #e5e7eb",
-                            borderRadius: 8,
-                            padding: 12,
-                            minWidth: 0,
-                        }}
-                    >
-                        <legend style={{ padding: "0 6px", fontWeight: 600 }}>Start</legend>
-
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                            <div>
-                                <label htmlFor="startHour" style={{ display: "block", fontSize: 12, color: "#555" }}>
-                                    Hour
-                                </label>
-                                <select
-                                    id="startHour"
-                                    value={form.startHour}
-                                    onChange={(e) => onChange({ startHour: Number(e.target.value) })}
-                                    style={{ width: "100%" }}
-                                >
-                                    {HOURS.map((h) => (
-                                        <option key={h} value={h}>{h}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div>
-                                <label htmlFor="startBlockMin" style={{ display: "block", fontSize: 12, color: "#555" }}>
-                                    Block
-                                </label>
-                                <select
-                                    id="startBlockMin"
-                                    value={form.startBlockMin}
-                                    onChange={(e) => onChange({ startBlockMin: Number(e.target.value) as 0 | 30 })}
-                                    style={{ width: "100%" }}
-                                >
-                                    <option value={0}>00–29</option>
-                                    <option value={30}>30–59</option>
-                                </select>
-                            </div>
+                    {/* Header row */}
+                    <div style={{ borderRight: `1px solid ${BORDER_COLOR}`, padding: "6px 8px" }} />
+                    {DAYS.map((d) => (
+                        <div
+                            key={d.value}
+                            style={{
+                                textAlign: "center",
+                                fontWeight: 700,
+                                padding: "8px 0",
+                                borderRight: `1px solid ${BORDER_COLOR}`,
+                                background: "#f1f5f9",
+                            }}
+                        >
+                            {d.label}
                         </div>
-                    </fieldset>
+                    ))}
 
-                    {/* END group */}
-                    <fieldset
-                        style={{
-                            border: "1px solid #e5e7eb",
-                            borderRadius: 8,
-                            padding: 12,
-                            minWidth: 0,
-                        }}
-                    >
-                        <legend style={{ padding: "0 6px", fontWeight: 600 }}>End</legend>
-
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                            <div>
-                                <label htmlFor="endBlockHour" style={{ display: "block", fontSize: 12, color: "#555" }}>
-                                    Hour
-                                </label>
-                                <select
-                                    id="endBlockHour"
-                                    value={form.endBlockHour}
-                                    onChange={(e) => onChange({ endBlockHour: Number(e.target.value) })}
-                                    style={{ width: "100%" }}
-                                >
-                                    {HOURS.map((h) => (
-                                        <option key={h} value={h}>{h}</option>
-                                    ))}
-                                </select>
+                    {/* Rows: 48 half-hours */}
+                    {SLOTS.map(({ h, m, label }, rowIdx) => (
+                        <React.Fragment key={rowIdx}>
+                            {/* time label */}
+                            <div
+                                onPointerDown={(e) => e.preventDefault()}
+                                style={{
+                                    position: "sticky",
+                                    left: 0,
+                                    zIndex: 1,
+                                    fontSize: 12,
+                                    color: "#475569",
+                                    padding: "0 8px",
+                                    lineHeight: `${ROW_HEIGHT}px`,
+                                    height: ROW_HEIGHT,
+                                    borderRight: `1px solid ${BORDER_COLOR}`,
+                                    borderBottom: m === 30
+                                        ? `1px dashed ${BORDER_COLOR}`
+                                        : `1px solid ${HOUR_LINE}`,
+                                    background: "#f8fafc",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "flex-end",
+                                }}
+                            >
+                                {label}
                             </div>
 
-                            <div>
-                                <label htmlFor="endBlockMin" style={{ display: "block", fontSize: 12, color: "#555" }}>
-                                    Block (inclusive)
-                                </label>
-                                <select
-                                    id="endBlockMin"
-                                    value={form.endBlockMin}
-                                    onChange={(e) => onChange({ endBlockMin: Number(e.target.value) as 0 | 30 })}
-                                    style={{ width: "100%" }}
-                                >
-                                    <option value={0}>00–29</option>
-                                    <option value={30}>30–59</option>
-                                </select>
-                            </div>
-                        </div>
-                    </fieldset>
+                            {/* seven day cells */}
+                            {DAYS.map((d) => {
+                                const on = schedule[String(d.value)][String(h)][m];
+                                return (
+                                    <div
+                                        key={`${d.value}-${h}-${m}`}
+                                        onPointerDown={(e) => onCellPointerDown(e, d.value, h, m)}
+                                        onPointerEnter={(e) => onCellPointerEnter(e, d.value, h, m)}
+                                        style={{
+                                            height: ROW_HEIGHT,
+                                            borderRight: `1px solid ${BORDER_COLOR}`,
+                                            borderBottom: m === 30 ? `1px dashed ${BORDER_COLOR}` : `1px solid ${HOUR_LINE}`,
+                                            background: on ? ON_BG : OFF_BG,
+                                            boxShadow: on ? `inset 0 0 0 2px ${ON_STROKE}` : `inset 0 0 0 1px ${BORDER_COLOR}`,
+                                            cursor: "pointer",
+                                            touchAction: "none",
+                                            transition: "background 60ms, box-shadow 60ms",
+                                        }}
+                                        title={`${DAY_FULL[d.value]} ${label}`}
+                                    />
+                                );
+                            })}
+                        </React.Fragment>
+                    ))}
                 </div>
 
-                {/* Save button */}
-                <div style={{ marginTop: 12 }}>
-                    <button onClick={addWindow} disabled={saving}>
-                        {saving ? "Saving…" : "Save window"}
+                {/* Actions */}
+                <div style={{ marginTop: 12, display: "flex", gap: 10 }}>
+                    <button onClick={saveGrid} disabled={!dirty || saving}>
+                        {saving ? "Saving…" : "Save"}
+                    </button>
+                    <button onClick={clearAll} disabled={saving}>
+                        Clear grid
+                    </button>
+                    <button onClick={loadSchedule} disabled={saving}>
+                        Reload from server
                     </button>
                 </div>
             </section>
@@ -461,48 +477,25 @@ export default function AvailabilityPage() {
                     <table style={{ width: "100%", borderCollapse: "collapse" }}>
                         <thead>
                         <tr>
-                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>
-                                Day
-                            </th>
-                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>
-                                Start
-                            </th>
-                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>
-                                End
-                            </th>
-                            <th style={{ borderBottom: "1px solid #ddd" }} />
+                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>Day</th>
+                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>Start</th>
+                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>End</th>
                         </tr>
                         </thead>
                         <tbody>
                         {windows.map((w, i) => (
                             <tr key={i}>
-                                <td style={{ padding: 6 }}>
-                                    {DAYS.find((d) => d.value === w.day)?.label}
-                                </td>
+                                <td style={{ padding: 6 }}>{DAY_FULL[w.day]}</td>
                                 <td style={{ padding: 6 }}>{toHHMM(w.startHour, w.startBlockMin)}</td>
-                                <td style={{ padding: 6 }}>{toHHMMDisplayEnd(w.endBlockHour, w.endBlockMin)}</td>
-                                <td style={{ padding: 6, textAlign: "right" }}>
-                                    <button onClick={() => removeWindow(w)} disabled={saving}>
-                                        Remove
-                                    </button>
-                                </td>
+                                <td style={{ padding: 6 }}>{toDisplayEnd(w.endBlockHour, w.endBlockMin)}</td>
                             </tr>
                         ))}
                         </tbody>
                     </table>
                 )}
-
-                <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
-                    <button onClick={clearAll} disabled={saving || windows.length === 0}>
-                        Clear all
-                    </button>
-                    <button onClick={loadSchedule} disabled={saving}>
-                        Reload
-                    </button>
-                </div>
             </section>
 
-            {/* Raw JSON for debugging / demo */}
+            {/* Debug JSON */}
             <details style={{ marginTop: 16 }}>
                 <summary>Raw schedule (For Debugging)</summary>
                 <pre
@@ -519,7 +512,7 @@ export default function AvailabilityPage() {
 
             <div style={{ marginTop: 16, color: "#666" }}>
                 <p>1. Minutes allowed: 0 or 30.</p>
-                <p>2. Start block must be ≤ end block. (End block is inclusive; equality = one 30‑min slot.)</p>
+                <p>2. End block is inclusive (equality = one 30‑min slot).</p>
             </div>
         </div>
     );
