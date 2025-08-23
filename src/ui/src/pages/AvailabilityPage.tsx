@@ -470,7 +470,7 @@ export default function AvailabilityPage() {
                     marginBottom: 12,
                 }}
             >
-                <h2 style={{ fontSize: 18 }}>Current Windows</h2>
+                <h2 style={{ fontSize: 18 }}>Preview of Availability (Unsaved until you click Save)</h2>
                 {windows.length === 0 ? (
                     <p>No windows configured.</p>
                 ) : (
@@ -495,20 +495,20 @@ export default function AvailabilityPage() {
                 )}
             </section>
 
-            {/* Debug JSON */}
-            <details style={{ marginTop: 16 }}>
-                <summary>Raw schedule (For Debugging)</summary>
-                <pre
-                    style={{
-                        whiteSpace: "pre-wrap",
-                        background: "#f8f8f8",
-                        padding: 12,
-                        border: "1px solid #eee",
-                    }}
-                >
-{rawSchedule || "(empty)"}
-        </pre>
-            </details>
+{/*            /!* Debug JSON *!/*/}
+{/*            <details style={{ marginTop: 16 }}>*/}
+{/*                <summary>Raw schedule (For Debugging)</summary>*/}
+{/*                <pre*/}
+{/*                    style={{*/}
+{/*                        whiteSpace: "pre-wrap",*/}
+{/*                        background: "#f8f8f8",*/}
+{/*                        padding: 12,*/}
+{/*                        border: "1px solid #eee",*/}
+{/*                    }}*/}
+{/*                >*/}
+{/*{rawSchedule || "(empty)"}*/}
+{/*        </pre>*/}
+{/*            </details>*/}
 
             <div style={{ marginTop: 16, color: "#666" }}>
                 <p>1. Minutes allowed: 0 or 30.</p>
