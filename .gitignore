@@ -2,6 +2,8 @@ target/
 !/src/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+src/api/out/
+node_modules/
 
 ### IntelliJ IDEA ###
 .idea/
@@ -9,6 +11,8 @@ target/
 /src/.idea/jarRepositories.xml
 /src/.idea/compiler.xml
 /src/.idea/libraries/
+.idea/workspace.xml
+.idea/
 *.iws
 *.iml
 *.ipr

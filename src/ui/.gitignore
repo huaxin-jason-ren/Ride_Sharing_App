@@ -4,6 +4,8 @@
 /node_modules
 /.pnp
 .pnp.js
+.idea/workspace.xml
+.idea/
 
 # testing
 /coverage
