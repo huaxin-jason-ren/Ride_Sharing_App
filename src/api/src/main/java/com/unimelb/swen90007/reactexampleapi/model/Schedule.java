@@ -218,7 +218,7 @@ public class Schedule {
         int startTimeInMinutes = startHour * 60 + startMin;
         int endTimeInMinutes = endHour * 60 + endMin;
         
-        if (startTimeInMinutes >= endTimeInMinutes) {
+        if (startTimeInMinutes > endTimeInMinutes) {
             throw new InvalidTimeRangeException(
                 String.format("Start time (%02d:%02d) must be earlier than end time (%02d:%02d)", 
                     startHour, startMin, endHour, endMin));
