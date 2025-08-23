@@ -289,7 +289,7 @@ export default function AvailabilityPage() {
         setSchedule(emptySchedule());
         setRawSchedule("{}");
         setDirty(true);
-        showToast("success", "Cleared grid. Click Save to persist.", 2500);
+        showToast("success", "Cleared all schedule. Click Save to persist.", 2500);
     }
 
     /** Warn on leave if dirty */
@@ -452,8 +452,15 @@ export default function AvailabilityPage() {
                     <button onClick={saveGrid} disabled={!dirty || saving}>
                         {saving ? "Saving…" : "Save"}
                     </button>
-                    <button onClick={clearAll} disabled={saving}>
-                        Clear grid
+                    <button
+                        onClick={() => {
+                            if (window.confirm("Are you sure you want to clear all the available schedule?")) {
+                                clearAll();
+                            }
+                        }}
+                        disabled={saving}
+                    >
+                        Clear All
                     </button>
                     <button onClick={loadSchedule} disabled={saving}>
                         Reload from server
