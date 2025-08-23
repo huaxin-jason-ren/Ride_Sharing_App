@@ -510,10 +510,10 @@ export default function AvailabilityPage() {
 {/*        </pre>*/}
 {/*            </details>*/}
 
-            <div style={{ marginTop: 16, color: "#666" }}>
-                <p>1. Minutes allowed: 0 or 30.</p>
-                <p>2. End block is inclusive (equality = one 30‑min slot).</p>
-            </div>
+            {/*<div style={{ marginTop: 16, color: "#666" }}>*/}
+            {/*    <p>1. Minutes allowed: 0 or 30.</p>*/}
+            {/*    <p>2. End block is inclusive (equality = one 30‑min slot).</p>*/}
+            {/*</div>*/}
         </div>
     );
 }
