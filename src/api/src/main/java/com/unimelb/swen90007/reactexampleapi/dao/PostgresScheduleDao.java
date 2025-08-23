@@ -54,8 +54,12 @@ public class PostgresScheduleDao implements ScheduleDao {
 
     @Override
     public Schedule updateSchedule(Schedule schedule) {
-        String upsert = "INSERT INTO app.schedules(driver_id, timeslots_json) VALUES(?, ?) " +
-                "ON CONFLICT (driver_id) DO UPDATE SET timeslots_json = EXCLUDED.timeslots_json";
+        // When using ps.setString(2, json), PostgreSQL interprets the parameter as VARCHAR,
+        // which causes an error: "column timeslots_json is of type jsonb but expression is of type character varying".
+        // To fix this, we explicitly cast the parameter to JSONB in the SQL statement using ?::jsonb.
+        String upsert =
+                "INSERT INTO app.schedules(driver_id, timeslots_json) VALUES(?, ?::jsonb) " +
+                        "ON CONFLICT (driver_id) DO UPDATE SET timeslots_json = EXCLUDED.timeslots_json";
 
         // Serialize using schedule.getTimeslots() per requirement
         String json;
