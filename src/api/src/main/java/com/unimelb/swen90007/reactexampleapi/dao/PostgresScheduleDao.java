@@ -17,7 +17,7 @@ import java.util.Optional;
  * Expected schema:
  *   CREATE TABLE IF NOT EXISTS app.schedules (
  *     driver_id INTEGER PRIMARY KEY,
- *     timeslots_json TEXT NOT NULL
+ *     timeslots_json JSON
  *   );
  */
 public class PostgresScheduleDao implements ScheduleDao {
@@ -29,7 +29,7 @@ public class PostgresScheduleDao implements ScheduleDao {
     }
 
     @Override
-    public Optional<Schedule> findScheduleByDriverId(int driverId) {
+    public Optional<Schedule> findByDriverId(int driverId) {
         String sql = "SELECT timeslots_json FROM app.schedules WHERE driver_id = ?";
         Connection c = connectionProvider.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {

@@ -124,7 +124,7 @@
         <option name="Make" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Tomcat 10.1.43" type="#com.intellij.j2ee.web.tomcat.TomcatRunConfigurationFactory" factoryName="Local" APPLICATION_SERVER_NAME="Tomcat 10.1.43" ALTERNATIVE_JRE_ENABLED="false">
+    <configuration name="Tomcat 10.1.43" type="#com.intellij.j2ee.web.tomcat.TomcatRunConfigurationFactory" factoryName="Local" APPLICATION_SERVER_NAME="Tomcat 10.1.44" ALTERNATIVE_JRE_ENABLED="false">
       <option name="COMMON_VM_ARGUMENTS" value="-Djdbc.uri=jdbc:postgresql://dpg-d2dt5eq4d50c73bk8j1g-a.oregon-postgres.render.com:5432/swen90007_react_example_eev0?sslmode=require -Djdbc.username=swen90007_react_example_owner -Djdbc.password=jmyVQXYtzd4c1UWt663HgaLUYSaRw6n4 -Dcors.origins.ui=http://localhost:3000" />
       <option name="UPDATING_POLICY" value="redeploy-artifacts" />
       <deployment>

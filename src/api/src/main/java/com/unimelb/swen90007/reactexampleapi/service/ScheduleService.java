@@ -30,12 +30,12 @@ public class ScheduleService {
     public ScheduleService(ScheduleDao dao) { this.dao = dao; }
 
     public Schedule get(int driverId) throws InvalidScheduleException {
-        return dao.findScheduleByDriverId(driverId).orElseGet(() -> Schedule.createBlank(driverId));
+        return dao.findByDriverId(driverId).orElseGet(() -> Schedule.createBlank(driverId));
     }
 
     public Schedule addTimeslots(int driverId, int day, int sh, int sm, int eh, int em)
             throws InvalidTimeRangeException {
-        var s = dao.findScheduleByDriverId(driverId)
+        var s = dao.findByDriverId(driverId)
                 .orElseGet(() -> Schedule.createBlank(driverId));
         s.addTimeslots(day, sh, sm, eh, em);
         return dao.updateSchedule(s);
@@ -43,7 +43,7 @@ public class ScheduleService {
 
     public Schedule removeTimeslots(int driverId, int day, int sh, int sm, int eh, int em)
             throws InvalidTimeRangeException {
-        var s = dao.findScheduleByDriverId(driverId)
+        var s = dao.findByDriverId(driverId)
                 .orElseGet(() -> Schedule.createBlank(driverId));
         s.removeTimeslots(day, sh, sm, eh, em);
         return dao.updateSchedule(s);

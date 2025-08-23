@@ -24,7 +24,7 @@ public class InMemoryScheduleDao implements ScheduleDao {
     private final ConcurrentMap<Integer, Schedule> store = new ConcurrentHashMap<>();
 
     @Override
-    public Optional<Schedule> findScheduleByDriverId(int driverId) {
+    public Optional<Schedule> findByDriverId(int driverId) {
         return Optional.ofNullable(store.get(driverId));
     }
 
