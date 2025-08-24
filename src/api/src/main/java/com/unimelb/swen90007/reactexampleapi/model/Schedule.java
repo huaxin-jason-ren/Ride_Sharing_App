@@ -28,7 +28,7 @@ public class Schedule {
     public int getDriverId() {
         return driverId;
     }
-    
+
     
     // Get the timeslots as a JSON string
     // This is used to send the schedule to the client and for saving to the database

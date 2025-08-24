@@ -64,7 +64,7 @@ public class PostgresScheduleDao implements ScheduleDao {
         // Serialize using schedule.getTimeslots() per requirement
         String json;
         try {
-            json = new ObjectMapper().writeValueAsString(schedule.getTimeslots());
+            json = new ObjectMapper().writeValueAsString(schedule.getTimeslotsAsString());
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize timeslots", e);
         }
