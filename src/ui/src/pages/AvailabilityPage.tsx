@@ -289,7 +289,7 @@ export default function AvailabilityPage() {
         setSchedule(emptySchedule());
         setRawSchedule("{}");
         setDirty(true);
-        showToast("success", "Cleared all schedule. Click Save to persist.", 2500);
+        showToast("success", "Cleared all schedule. Click Save to persist. ", 2500);
     }
 
     /** Warn on leave if dirty */
