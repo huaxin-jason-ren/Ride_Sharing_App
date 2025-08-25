@@ -2,8 +2,6 @@ package com.unimelb.swen90007.reactexampleapi.dao;
 
 import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
 import com.unimelb.swen90007.reactexampleapi.model.Schedule;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -61,18 +59,10 @@ public class PostgresScheduleDao implements ScheduleDao {
                 "INSERT INTO app.schedules(driver_id, timeslots_json) VALUES(?, ?::jsonb) " +
                         "ON CONFLICT (driver_id) DO UPDATE SET timeslots_json = EXCLUDED.timeslots_json";
 
-        // Serialize using schedule.getTimeslots() per requirement
-        String json;
-        try {
-            json = new ObjectMapper().writeValueAsString(schedule.getTimeslotsAsString());
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to serialize timeslots", e);
-        }
-
         Connection c = connectionProvider.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(upsert)) {
             ps.setInt(1, schedule.getDriverId());
-            ps.setString(2, json);
+            ps.setString(2, schedule.getTimeslotsAsString());
             ps.executeUpdate();
             return schedule;
         } catch (SQLException e) {
