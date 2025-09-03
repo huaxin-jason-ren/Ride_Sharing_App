@@ -1,0 +1,21 @@
+@startuml
+title (3)(4) Schedule availability - Drive & views rides
+actor Driver
+participant "RideService" as RS
+entity Schedule
+entity RideDB
+
+== setup schedule ==
+Driver -> RS : addTimeslot(day,9:00-17:00)
+RS -> Schedule : updateTimeslots()
+Schedule --> RS : updated
+RS --> Driver : success
+
+==  View rides ==
+Driver -> RS : listRequestableRides(now)
+RS -> Schedule : isAvailableAt(now)?
+Schedule --> RS : true
+RS -> RideDB : findByStatus(REQUESTED)
+RideDB --> RS : rides[]
+RS --> Driver : show rides
+@enduml
