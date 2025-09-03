@@ -1,0 +1,60 @@
+@startuml
+' ===== Relational Diagram (Crow's Foot ERD) =====
+hide circle
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam shadowing false
+
+
+entity "users" as users {
+  * id: UUID <<PK>>
+  name: varchar(100) not null
+  email: varchar(255) not null <<UNIQUE>>
+  password_hash: varchar(255) not null
+  role: enum('RIDER','DRIVER') not null
+}
+
+' Inheritance: Class Table Inheritance (PK=FK → users.id)
+entity "riders" as riders {
+  * user_id: UUID <<PK, FK users.id>>
+
+}
+
+entity "drivers" as drivers {
+  * user_id: UUID <<PK, FK users.id>>
+
+}
+
+entity "wallets" as wallets {
+  * id: UUID <<PK>>
+  user_id: UUID not null <<FK users.id, UNIQUE>>
+  balance: numeric(12,2) not null default 0
+}
+
+entity "schedules" as schedules {
+  * id: UUID <<PK>>
+  driver_id: UUID <<FK drivers.user_id, UNIQUE>>
+}
+
+entity "rides" as rides {
+  * id: UUID <<PK>>
+  rider_id:  UUID not null <<FK riders.user_id>>
+  driver_id: UUID <<FK drivers.user_id, NULL>>
+  pickup_postcode: char(4) not null
+  dest_postcode:   char(4) not null
+  fare: numeric(12,2) not null
+  requested_time: timestamp not null
+  status: enum('REQUESTED','ACCEPTED','ENROUTE','COMPLETED','CANCELLED') not null
+}
+
+' ===== Relationships (Crow's Foot notation) =====
+users   ||--|| riders    : PK=FK (inherits)
+users   ||--|| drivers   : PK=FK (inherits)
+
+users   ||--|| wallets   : 1..1 owns
+drivers ||--o| schedules : 0..1 (optional)
+
+riders  ||--o{ rides     : rider_id
+drivers ||--o{ rides     : driver_id (optional)
+
+@enduml

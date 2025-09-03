@@ -1,0 +1,28 @@
+@startuml
+title (1)(2) User Registration, Login & Logout
+actor User
+participant "AuthService" as AS
+entity UserMapper
+entity user
+entity UserDB
+
+
+== registration ==
+User -> AS : register(name,email,password,role)
+AS -> UserMapper : insert new User
+UserMapper ->nuser:get user data
+AS -> UserDB: insert user set .. where id=?
+UserDB --> AS : success
+AS --> User : registered
+
+== login ==
+User -> AS : login(email,password)
+AS -> UserDB : findByEmail(email)
+UserDB --> AS : user record
+AS -> AS : verifyPassword(raw,hash)
+AS --> User : logged in
+
+== logout ==
+User -> AS : logout()
+AS --> User : logged out
+@enduml

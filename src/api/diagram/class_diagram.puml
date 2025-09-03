@@ -1,0 +1,134 @@
+@startuml
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 100
+skinparam ranksep 90
+skinparam PackageStyle rect
+
+' ==== Enums ====
+enum Role {
+  RIDER
+  DRIVER
+}
+enum RideStatus {
+  REQUESTED
+  ACCEPTED
+  ENROUTE
+  COMPLETED
+  CANCELLED
+}
+
+' ==== Users ====
+abstract class User {
+  - id: UUID
+  - name: String
+  - email: String <<unique>>
+  - passwordHash: String
+  - role: Role
+  + verifyPassword(raw: String): boolean
+}
+
+class Rider {
+  + requestRide(pickupPostcode: String, destinationPostcode: String): Ride
+
+}
+
+class Driver {
+  + hasSchedule(): boolean
+  + canView(ride: Ride, now: DateTime): boolean
+  + canAccept(ride: Ride, now: DateTime): boolean
+  + addTimeslot(day:int, startHour:int, startMin:int, endHour:int, endMin:int): void
+  + removeTimeslot(day:int, startHour:int, startMin:int, endHour:int, endMin:int): void
+}
+
+User <|-- Rider
+User <|-- Driver
+
+' ==== Wallet (minimal for balance check) ====
+class Wallet {
+  - balance: Decimal
+  + canDebit(amount: Decimal): boolean
+  + debit(amount: Decimal): void     ' deduct on confirm
+}
+User "1" *-- "1" Wallet : owns
+
+' ==== Scheduling (optional weekly schedule) ====
+class Schedule {
+  - driverId: int
+  - timeslots: Map<int, Map<int, Map<int, Boolean>>>
+  + createBlank(driverId: int): Schedule
+  + addTimeslots(day:int, startHour:int, startMin:int, endHour:int, endMin:int): void
+  + removeTimeslots(day:int, startHour:int, startMin:int, endHour:int, endMin:int): void
+  + isAvailableAt(day:int, hour:int, minute:int): boolean
+}
+Driver "1" *-- "0..1" Schedule : owns (optional)
+
+' ==== Rides ====
+class Ride {
+  - id: UUID
+  - pickupPostcode: String
+  - destinationPostcode: String
+  - fare: Decimal
+  - requestedTime: DateTime
+  - status: RideStatus
+  - rider: Rider
+  - driver: Driver
+  + quoteFare(strategy: FareStrategy): Decimal
+  + confirm(wallet: Wallet): void       ' check funds then debit
+  + assignTo(driver: Driver): void      ' status -> ACCEPTED
+  + isActive(): boolean
+}
+Rider  "1" --> "0..*" Ride : requests
+Ride   "0..1" --> "1" Driver : acceptedBy
+
+' ==== Fare Strategy (for fare estimate during request) ====
+interface FareStrategy {
+  + calculateFare(pickupPostcode: String, destinationPostcode: String): Decimal
+}
+class AirportFare
+class InterstateFare
+class RegionalFare
+class MetroFare
+FareStrategy <|.. AirportFare
+FareStrategy <|.. InterstateFare
+FareStrategy <|.. RegionalFare
+FareStrategy <|.. MetroFare
+Ride ..> FareStrategy : compute
+
+' ==== Application Services (use-case orchestration) ====
+class AuthService {
+  + register(name:String, email:String, password:String, role:Role): User
+  + login(email:String, password:String): User
+  + logout(user:User): void
+}
+class RideService {
+  + listRequestableRides(driver: Driver, now: DateTime): List<Ride>  ' View rides
+  + riderRequest(rider: Rider, pickup:String, dest:String): Ride      ' Request ride
+  + driverAccept(driver: Driver, ride: Ride): void                    ' Accept ride
+}
+AuthService ..> User
+RideService ..> Rider
+RideService ..> Driver
+RideService ..> Ride
+
+' ==== Notes for spec alignment ====
+note right of Driver
+Availability rules:
+- Schedule is optional (0..1).
+- If schedule exists: driver can VIEW/ACCEPT only when now is within availability.
+- If no schedule: driver can VIEW/ACCEPT anytime (for REQUESTED rides).
+- At most one active ride per driver.
+end note
+
+note right of FareStrategy
+Fare rules (checked in order):
+1) Airport (3045) -> $60
+2) Interstate (non 3xxx) -> $500
+3) Regional VIC (not 3000..3299) -> $220
+4) Metro (otherwise) -> $40
+end note
+
+RideStatus <.. Ride : status
+Role       <.. User : role
+@enduml
