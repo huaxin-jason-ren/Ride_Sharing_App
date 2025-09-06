@@ -1,4 +1,5 @@
 package com.unimelb.swen90007.reactexampleapi.dao;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.*;
 import java.util.*;
 

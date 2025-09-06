@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import com.unimelb.swen90007.reactexampleapi.dao.ConnectionProvider;
-import com.unimelb.swen90007.reactexampleapi.dao.InMemoryScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.PostgresScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;

@@ -1,5 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.dao;
-import com.unimelb.swen90007.reactexampleapi.dao.*;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateEmailException;
 import com.unimelb.swen90007.reactexampleapi.model.*;
 
 import java.sql.Connection;
@@ -11,14 +12,14 @@ import java.util.Optional;
  * JDBC-backed implementation of UserDao using PostgreSQL.
  *
  * Expected schema:
-         CREATE TABLE IF NOT EXISTS app.users(
-         user_id     SERIAL PRIMARY KEY,   -- auto increment identity
-         user_name        VARCHAR(100) NOT NULL,
-         user_email       VARCHAR(255) UNIQUE NOT NULL,
-         user_password    VARCHAR(255) NOT NULL,
-         user_role        VARCHAR(10) NOT NULL
-         CHECK (user_role IN ('Rider','Driver'))
-         );
+ CREATE TABLE IF NOT EXISTS app.users(
+ user_id     SERIAL PRIMARY KEY,   -- auto increment identity
+ user_name        VARCHAR(100) NOT NULL,
+ user_email       VARCHAR(255) UNIQUE NOT NULL,
+ user_password    VARCHAR(255) NOT NULL,
+ user_role        VARCHAR(10) NOT NULL
+ CHECK (user_role IN ('RIDER','DRIVER'))
+ );
  */
 public class PostgresUserDao implements UserDao {
 
@@ -52,8 +53,7 @@ public class PostgresUserDao implements UserDao {
             ps.setString(2, user.getEmail());
             ps.setString(3, user.getPasswordHash());
 
-            String dbRole = (user.getRole() == Role.RIDER) ? "Rider" : "Driver";
-            ps.setString(4, dbRole);
+            ps.setString(4, user.getRole().name());
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new SQLException("Insert returned no id");
@@ -61,6 +61,10 @@ public class PostgresUserDao implements UserDao {
                 return rehydrateWithId(user, newId);
             }
         } catch (SQLException e) {
+            //if email not unique
+            if ("23505".equals(e.getSQLState())) {
+                throw new DuplicateEmailException("Email already exists", e);
+            }
             throw new DaoException("UserDao.create failed", e);
         } finally {
             cp.releaseConnection(c);
@@ -113,9 +117,9 @@ public class PostgresUserDao implements UserDao {
         String name = rs.getString("user_name");
         String email = rs.getString("user_email");
         String passwordHash = rs.getString("user_password");
-        String dbRole = rs.getString("user_role"); // 'Rider' / 'Driver'
+        String dbRole = rs.getString("user_role"); // 'RIDER' / 'DRIVER'
 
-        Role role = "Rider".equalsIgnoreCase(dbRole) ? Role.RIDER : Role.DRIVER;
+        Role role = Role.valueOf(dbRole);
 
         return (role == Role.RIDER)
                 ? new Rider(id, name, email,passwordHash)

@@ -4,6 +4,7 @@ package com.unimelb.swen90007.reactexampleapi.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unimelb.swen90007.reactexampleapi.model.Role;
 import com.unimelb.swen90007.reactexampleapi.model.User;
+import com.unimelb.swen90007.reactexampleapi.model.UserDto;
 import com.unimelb.swen90007.reactexampleapi.service.UserService;
 
 import jakarta.servlet.annotation.WebServlet;
@@ -74,13 +75,14 @@ public class UserResource extends HttpServlet {
 
         try {
             User created = userService.register(body.name.trim(), body.email.trim(), body.password, role);
+            UserDto dto = UserDto.from(created);
 
             // 201 + Location: /users/{id}
             String location = req.getContextPath() + "/users/" + urlEncode(String.valueOf(created.getId()));
             resp.setStatus(201);
             resp.setHeader("Location", location);
             resp.setContentType("application/json");
-            mapper.writeValue(resp.getOutputStream(), created);
+            mapper.writeValue(resp.getOutputStream(), dto);
         } catch (IllegalArgumentException e) {
             // if email already exists
             conflict(resp, e.getMessage());

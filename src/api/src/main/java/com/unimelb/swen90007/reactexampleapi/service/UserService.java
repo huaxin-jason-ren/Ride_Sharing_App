@@ -1,10 +1,11 @@
 package com.unimelb.swen90007.reactexampleapi.service;
 
-import com.unimelb.swen90007.reactexampleapi.dao.PostgresUserDao;
-import com.unimelb.swen90007.reactexampleapi.dao.DaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.model.*;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 
+import java.util.Locale;
 import java.util.Optional;
 
 public class UserService {
@@ -19,15 +20,20 @@ public class UserService {
     public User register(String name, String email, String rawPassword, Role role) {
         try {
             //  simple check if exists
-            Optional<User> existing = userDao.findByEmail(email);
+            //normalise email)
+            String canonicalEmail = email.trim().toLowerCase(Locale.ROOT);
+
+            Optional<User> existing = userDao.findByEmail(canonicalEmail);
             if (existing.isPresent()) {
-                throw new IllegalArgumentException("Email already registered: " + email);
+                throw new IllegalArgumentException("Email already registered: " + canonicalEmail);
             }
 
-            //will change next week
+            //implement a simple hash  here
+            String hash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
+
             User toCreate = (role == Role.RIDER)
-                    ? new Rider(0, name, email,rawPassword)   // id=0 for temporary
-                    : new Driver(0, name, email,rawPassword);
+                    ? new Rider(0, name, email,hash)   // id=0 for temporary
+                    : new Driver(0, name, email,hash);
 
             return userDao.create(toCreate);
 

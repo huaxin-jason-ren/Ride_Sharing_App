@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS app.users(
     user_email       VARCHAR(255) UNIQUE NOT NULL,
     user_password    VARCHAR(255) NOT NULL,
     user_role        VARCHAR(10) NOT NULL 
-					CHECK (user_role IN ('Rider','Driver'))
+					CHECK (user_role IN ('RIDER','DRIVER'))
 );
 
 CREATE TABLE IF NOT EXISTS app.schedules (
