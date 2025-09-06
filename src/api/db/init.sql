@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS app.users(
 );
 
 CREATE TABLE IF NOT EXISTS app.schedules (
-  user_id       INTEGER PRIMARY KEY REFERENCES app.users(user_id)
-                   ON DELETE CASCADE, --change to user_id
+  driver_id       INTEGER PRIMARY KEY REFERENCES app.users(user_id)
+                   ON DELETE CASCADE, 
   timeslots_json  JSONB NOT NULL
 );
 

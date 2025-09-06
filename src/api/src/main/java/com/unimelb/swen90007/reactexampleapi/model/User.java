@@ -2,7 +2,12 @@ package com.unimelb.swen90007.reactexampleapi.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+
 public abstract class User {
+    public enum Role {
+        RIDER,DRIVER;
+    }
+
     private final int id;
     private final String name;
     private final String email;
@@ -32,7 +37,14 @@ public abstract class User {
     public Role getRole() { return role; }
     public String getPasswordHash() { return passwordHash; }
 
-    // functions...
+
+
+    // helper function
+    public static User of(int id, String name, String email, String passwordHash, Role role) {
+        return (role == Role.RIDER)
+                ? new Rider(id, name, email, passwordHash)
+                : new Driver(id, name, email, passwordHash);
+    }
 
 
 

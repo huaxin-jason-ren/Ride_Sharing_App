@@ -2,11 +2,13 @@ package com.unimelb.swen90007.reactexampleapi.dao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateEmailException;
 import com.unimelb.swen90007.reactexampleapi.model.*;
+import com.unimelb.swen90007.reactexampleapi.model.User.Role;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Locale;
 import java.util.Optional;
 /**
  * JDBC-backed implementation of UserDao using PostgreSQL.
@@ -24,7 +26,7 @@ import java.util.Optional;
 public class PostgresUserDao implements UserDao {
 
     private final ConnectionProvider cp;
-    private final String schema; //
+    private final String schema;
 
 
     public PostgresUserDao(ConnectionProvider cp) {
@@ -50,7 +52,8 @@ public class PostgresUserDao implements UserDao {
         Connection c = cp.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, user.getName());
-            ps.setString(2, user.getEmail());
+            String canonicalEmail = user.getEmail().trim().toLowerCase(Locale.ROOT);
+            ps.setString(2, canonicalEmail);
             ps.setString(3, user.getPasswordHash());
 
             ps.setString(4, user.getRole().name());
@@ -58,7 +61,7 @@ public class PostgresUserDao implements UserDao {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new SQLException("Insert returned no id");
                 int newId = rs.getInt(1);
-                return rehydrateWithId(user, newId);
+                return User.of(newId, user.getName(), canonicalEmail, user.getPasswordHash(), user.getRole());
             }
         } catch (SQLException e) {
             //if email not unique
@@ -101,7 +104,9 @@ public class PostgresUserDao implements UserDao {
 
         Connection c = cp.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, email);
+            String canonicalEmail = email.trim().toLowerCase(Locale.ROOT);
+            ps.setString(1, canonicalEmail);
+
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
             }
@@ -117,19 +122,13 @@ public class PostgresUserDao implements UserDao {
         String name = rs.getString("user_name");
         String email = rs.getString("user_email");
         String passwordHash = rs.getString("user_password");
-        String dbRole = rs.getString("user_role"); // 'RIDER' / 'DRIVER'
+        Role role = Role.valueOf(rs.getString("user_role"));
 
-        Role role = Role.valueOf(dbRole);
-
-        return (role == Role.RIDER)
-                ? new Rider(id, name, email,passwordHash)
-                : new Driver(id, name, email,passwordHash);
+        return User.of(id, name, email, passwordHash, role);
     }
 
     private User rehydrateWithId(User u, int id) {
-        return (u.getRole() == Role.RIDER)
-                ? new Rider(id, u.getName(), u.getEmail(), u.getPasswordHash())
-                : new Driver(id, u.getName(), u.getEmail(), u.getPasswordHash());
+        return User.of(id, u.getName(), u.getEmail(), u.getPasswordHash(), u.getRole());
     }
 
 

@@ -3,6 +3,7 @@ package com.unimelb.swen90007.reactexampleapi.service;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.model.*;
+import com.unimelb.swen90007.reactexampleapi.model.User.Role;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
 import java.util.Locale;
@@ -17,29 +18,14 @@ public class UserService {
     }
 
 
-    public User register(String name, String email, String rawPassword, Role role) {
-        try {
-            //  simple check if exists
-            //normalise email)
-            String canonicalEmail = email.trim().toLowerCase(Locale.ROOT);
+    public User register(String name, String email, String rawPassword, Role role)throws DaoException  {
 
-            Optional<User> existing = userDao.findByEmail(canonicalEmail);
-            if (existing.isPresent()) {
-                throw new IllegalArgumentException("Email already registered: " + canonicalEmail);
-            }
+        //implement a simple hash  here
+        String hash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
+        User toCreate = User.of(0, name, email, hash, role);
+        return userDao.create(toCreate);
 
-            //implement a simple hash  here
-            String hash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
 
-            User toCreate = (role == Role.RIDER)
-                    ? new Rider(0, name, email,hash)   // id=0 for temporary
-                    : new Driver(0, name, email,hash);
-
-            return userDao.create(toCreate);
-
-        } catch (DaoException e) {
-            throw new RuntimeException("UserService.register failed", e);
-        }
     }
 
     //to do
