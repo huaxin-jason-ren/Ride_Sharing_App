@@ -114,7 +114,4 @@ public class ConnectionProvider {
             safeClose(c);
         }
     }
-
-
-
 }
