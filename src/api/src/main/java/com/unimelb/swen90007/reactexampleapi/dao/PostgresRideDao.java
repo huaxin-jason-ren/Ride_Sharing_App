@@ -1,8 +1,9 @@
 package com.unimelb.swen90007.reactexampleapi.dao;
 
-import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException;
-import com.unimelb.swen90007.reactexampleapi.model.*;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
+import com.unimelb.swen90007.reactexampleapi.model.Ride;
+import com.unimelb.swen90007.reactexampleapi.model.RideStatus;
 
 import java.sql.*;
 import java.util.*;
@@ -19,8 +20,8 @@ public class PostgresRideDao implements RideDao {
         final String sql = """
             INSERT INTO %s.rides
             (rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
-             price_cents, currency, distance_km, status)
-            VALUES (?,?,?,?,?,?,?,?::numeric,?::app.ride_status)
+             price_cents, currency, status)
+            VALUES (?,?,?,?,?,?,?,?::app.ride_status)
             RETURNING ride_id
         """.formatted(schema);
 
@@ -33,22 +34,27 @@ public class PostgresRideDao implements RideDao {
             ps.setTimestamp(5, Timestamp.from(ride.getScheduledAt()));
             ps.setInt(6, ride.getPriceCents());
             ps.setString(7, ride.getCurrency());
-            ps.setBigDecimal(8, new java.math.BigDecimal(String.format(java.util.Locale.ROOT, "%.2f", ride.getDistanceKm())));
-            ps.setString(9, ride.getStatus().name());
+            // Option A: cast parameter with enum type
+            ps.setString(8, ride.getStatus().name());
+            // Option B (alternative): ps.setObject(8, ride.getStatus().name(), Types.OTHER);
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new SQLException("Insert returned no id");
                 int id = rs.getInt(1);
-                return new Ride(id, ride.getRiderUserId(), ride.getDriverUserId(),
-                        ride.getPickupPostcode(), ride.getDropPostcode(),
-                        ride.getScheduledAt(), ride.getPriceCents(), ride.getCurrency(),
-                        ride.getDistanceKm(), ride.getStatus());
+                return new Ride(
+                        id,
+                        ride.getRiderUserId(),
+                        ride.getDriverUserId(),
+                        ride.getPickupPostcode(),
+                        ride.getDropPostcode(),
+                        ride.getScheduledAt(),
+                        ride.getPriceCents(),
+                        ride.getCurrency(),
+                        ride.getStatus()
+                );
             }
         } catch (SQLException e) {
-            // Surface SQLSTATE + message so we can see the real cause
-            throw new DaoException(
-                    "RideDao.insert failed (SQLSTATE=" + e.getSQLState() + "): " + e.getMessage(), e
-            );
+            throw new DaoException("RideDao.insert failed (SQLSTATE=" + e.getSQLState() + "): " + e.getMessage(), e);
         } finally {
             cp.releaseConnection(c);
         }
@@ -58,8 +64,9 @@ public class PostgresRideDao implements RideDao {
     public Optional<Ride> findById(int id) throws DaoException {
         final String sql = """
             SELECT ride_id, rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
-                   price_cents, currency, distance_km, status
-            FROM %s.rides WHERE ride_id = ?
+                   price_cents, currency, status
+            FROM %s.rides
+            WHERE ride_id = ?
         """.formatted(schema);
 
         Connection c = cp.nextConnection();
@@ -70,17 +77,63 @@ public class PostgresRideDao implements RideDao {
             }
         } catch (SQLException e) {
             throw new DaoException("RideDao.findById failed", e);
-        } finally { cp.releaseConnection(c); }
+        } finally {
+            cp.releaseConnection(c);
+        }
+    }
+
+    @FunctionalInterface
+    private interface Binder { void bind(PreparedStatement ps) throws SQLException; }
+
+    private Optional<Ride> queryOne(String sql, Binder binder) throws DaoException {
+        Connection c = cp.nextConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            binder.bind(ps);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DaoException("queryOne failed: " + e.getMessage(), e);
+        } finally {
+            cp.releaseConnection(c);
+        }
+    }
+
+    @Override
+    public Optional<Ride> findCurrentForRider(int riderId) throws DaoException {
+        final String sql = """
+            SELECT *
+              FROM %s.rides
+             WHERE rider_user_id = ?
+               AND status NOT IN ('COMPLETED'::app.ride_status, 'CANCELLED'::app.ride_status)
+             ORDER BY created_at DESC
+             LIMIT 1
+        """.formatted(schema);
+        return queryOne(sql, ps -> ps.setInt(1, riderId));
+    }
+
+    @Override
+    public Optional<Ride> findCurrentForDriver(int driverId) throws DaoException {
+        final String sql = """
+            SELECT *
+              FROM %s.rides
+             WHERE driver_user_id = ?
+               AND status IN ('ACCEPTED'::app.ride_status, 'ENROUTE'::app.ride_status)
+             ORDER BY created_at DESC
+             LIMIT 1
+        """.formatted(schema);
+        return queryOne(sql, ps -> ps.setInt(1, driverId));
     }
 
     @Override
     public List<Ride> findAvailable() throws DaoException {
         final String sql = """
             SELECT ride_id, rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
-                   price_cents, currency, distance_km, status
-            FROM %s.rides
-            WHERE status = 'REQUESTED' AND driver_user_id IS NULL
-            ORDER BY created_at DESC
+                   price_cents, currency, status
+              FROM %s.rides
+             WHERE status = 'REQUESTED'::app.ride_status
+               AND driver_user_id IS NULL
+             ORDER BY created_at DESC
         """.formatted(schema);
 
         Connection c = cp.nextConnection();
@@ -91,19 +144,21 @@ public class PostgresRideDao implements RideDao {
             return out;
         } catch (SQLException e) {
             throw new DaoException("RideDao.findAvailable failed", e);
-        } finally { cp.releaseConnection(c); }
+        } finally {
+            cp.releaseConnection(c);
+        }
     }
 
     @Override
     public void assignDriver(int rideId, int driverUserId) throws DaoException {
         final String sql = """
-        UPDATE %s.rides
-           SET driver_user_id = ?,
-               status = 'ACCEPTED'::app.ride_status
-         WHERE ride_id = ?
-           AND driver_user_id IS NULL
-           AND status = 'REQUESTED'::app.ride_status
-    """.formatted(schema);
+            UPDATE %s.rides
+               SET driver_user_id = ?,
+                   status = 'ACCEPTED'::app.ride_status
+             WHERE ride_id = ?
+               AND driver_user_id IS NULL
+               AND status = 'REQUESTED'::app.ride_status
+        """.formatted(schema);
 
         Connection c = cp.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -121,7 +176,7 @@ public class PostgresRideDao implements RideDao {
     }
 
     private Ride map(ResultSet rs) throws SQLException {
-        Integer driverId = (Integer) rs.getObject("driver_user_id"); // null-safe
+        Integer driverId = (Integer) rs.getObject("driver_user_id"); // null-safe get
         return new Ride(
                 rs.getInt("ride_id"),
                 rs.getInt("rider_user_id"),
@@ -131,7 +186,6 @@ public class PostgresRideDao implements RideDao {
                 rs.getTimestamp("scheduled_at").toInstant(),
                 rs.getInt("price_cents"),
                 rs.getString("currency"),
-                rs.getBigDecimal("distance_km").doubleValue(),
                 RideStatus.valueOf(rs.getString("status"))
         );
     }

@@ -1,38 +1,46 @@
 package com.unimelb.swen90007.reactexampleapi.service;
 
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
-import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.model.RideStatus;
+import static com.unimelb.swen90007.reactexampleapi.model.RideRules.*;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.regex.Pattern;
+import java.util.Optional;
 
 public class RideService {
     private final RideDao rides;
+    private final Clock clock;
+    private static final Duration MIN_LEAD = Duration.ofMinutes(5);
 
-    public RideService(RideDao rides) {
+    public RideService(RideDao rides) { this(rides, Clock.systemUTC()); }
+    public RideService(RideDao rides, Clock clock) {
         this.rides = rides;
+        this.clock = clock;
     }
 
-    // -------- Rider: request a ride (MVP: server computes price and distance) --------
-    public Ride requestRide(int riderUserId, String pickupPostcode, String dropPostcode, Instant scheduledAt) {
+    // -------- Rider: request a ride --------
+    public Ride requestRide(int riderUserId, String pickupPostcode,
+                            String dropPostcode, Instant scheduledAt,
+                            Integer expectedPriceCents) {
         validateRider(riderUserId);
         validateInputs(pickupPostcode, dropPostcode, scheduledAt);
 
         var q = quoteInternal(pickupPostcode, dropPostcode, scheduledAt);
+        if (expectedPriceCents != null && expectedPriceCents != q.priceCents) {
+            throw new ConflictException("Quote mismatch"); // map to 409 and return q
+        }
         Ride toCreate = Ride.toCreate(
                 riderUserId,
                 pickupPostcode.trim(),
                 dropPostcode.trim(),
                 scheduledAt,
                 q.priceCents,
-                q.currency,
-                q.distanceKm
+                q.currency
         );
         try {
             return rides.insert(toCreate);
@@ -41,19 +49,34 @@ public class RideService {
         }
     }
 
+    public Optional<Ride> getCurrentForRider(int riderUserId) {
+        validateRider(riderUserId);
+        try { return rides.findCurrentForRider(riderUserId); }
+        catch (DaoException e) { throw new RuntimeException("getCurrentForRider failed", e); }
+    }
+
+    public Optional<Ride> getCurrentForDriver(int driverUserId) {
+        validateDriver(driverUserId);
+        try { return rides.findCurrentForDriver(driverUserId); }
+        catch (DaoException e) { throw new RuntimeException("getCurrentForDriver failed", e); }
+    }
+
     // -------- Driver: list available (unassigned) rides --------
     public List<Ride> listAvailable() {
         try { return rides.findAvailable(); }
         catch (DaoException e) { throw new RuntimeException("listAvailable failed", e); }
     }
 
-    // -------- Driver: accept a ride --------
+    // -------- Driver: accept a ride (domain + DB guard) --------
     public void acceptRide(int rideId, int driverUserId) {
         validateDriver(driverUserId);
+        final Ride r = getById(rideId); // throws if not found
+        // domain check first (prevents illegal transitions inside this process)
+        r.acceptByDriver(driverUserId);
         try {
+            // DB-level guarded update (prevents races across processes)
             rides.assignDriver(rideId, driverUserId);
         } catch (ConflictDaoException e) {
-            // promote to service-layer conflict
             throw new ConflictException("Ride not in REQUESTED or already assigned", e);
         } catch (DaoException e) {
             throw new RuntimeException("acceptRide failed", e);
@@ -70,14 +93,13 @@ public class RideService {
         }
     }
 
-    // -------- Quote helper (no HMAC, simple & deterministic) --------
+    // -------- Quote DTO (no distance) --------
     public static class Quote {
         public final int priceCents;
         public final String currency;
-        public final double distanceKm;
         public final int etaMinutes;
-        public Quote(int priceCents, String currency, double distanceKm, int etaMinutes) {
-            this.priceCents = priceCents; this.currency = currency; this.distanceKm = distanceKm; this.etaMinutes = etaMinutes;
+        public Quote(int priceCents, String currency, int etaMinutes) {
+            this.priceCents = priceCents; this.currency = currency; this.etaMinutes = etaMinutes;
         }
     }
 
@@ -86,29 +108,26 @@ public class RideService {
         return quoteInternal(pickupPostcode, dropPostcode, when);
     }
 
-    // Very simple calculator: fake “distance” from postcode difference; flat pricing bands
+    // Very simple zone-based calculator (kept deterministic)
     private Quote quoteInternal(String p1, String p2, Instant when) {
         p1 = p1.trim(); p2 = p2.trim();
         int a = parsePostcode(p1), b = parsePostcode(p2);
-        double dKm = Math.max(1.0, Math.abs(a - b) * 0.3); // cheap proxy; replace later with real distance
-        int price;
-        if (p1.equals("3045") || p2.equals("3045"))       price = 6000;  // airport example
-        else if (a < 3000 || a > 3999 || b < 3000 || b > 3999) price = 50000; // outside VIC metro/regional
-        else if (inRange(a, 3300, 3999) || inRange(b, 3300, 3999)) price = 22000; // regional VIC
-        else price = 4000; // metro flat
 
-        int eta = Math.max(8, (int)Math.ceil(dKm * 3));
-        return new Quote(price, "AUD", dKm, eta);
+        int price;
+        if (p1.equals("3045") || p2.equals("3045"))                         price = 6000;  // airport example
+        else if (a < 3000 || a > 3999 || b < 3000 || b > 3999)             price = 50000; // outside VIC
+        else if (inRange(a, 3300, 3999) || inRange(b, 3300, 3999))         price = 22000; // regional VIC
+        else                                                                price = 4000;  // metro flat
+
+        // Keep a rough ETA that mimics distance without storing distance
+        int eta = Math.max(8, Math.abs(a - b)); // cheap proxy; tweak as desired
+        return new Quote(price, "AUD", eta);
     }
 
     // -------- validation helpers --------
-    private static final Pattern AU_PC = Pattern.compile("\\d{4}");
-
     private void validateInputs(String p1, String p2, Instant when) {
-        if (p1 == null || p2 == null || !AU_PC.matcher(p1).matches() || !AU_PC.matcher(p2).matches())
-            throw new IllegalArgumentException("Invalid postcode (expected 4 digits)");
-        if (when == null || when.isBefore(Instant.now().plusSeconds(5 * 60)))
-            throw new IllegalArgumentException("scheduledAt must be ≥ now + 5 minutes");
+        validatePostcodes(p1, p2);
+        validateScheduledAt(when, clock, MIN_LEAD);
     }
 
     private static String rootMessage(Throwable t) {
@@ -121,3 +140,4 @@ public class RideService {
     private static boolean inRange(int v, int lo, int hi) { return v >= lo && v <= hi; }
     private static int parsePostcode(String s) { return Integer.parseInt(s.trim()); }
 }
+

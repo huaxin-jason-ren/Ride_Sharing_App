@@ -1,221 +1,183 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
-import java.util.HashMap;
-import java.util.Map;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-// Schedule class to represent the availability schedule of a driver
-// The availability is represented as 30-minute timeslots for each day of the week.
+import java.util.HashMap;
+import java.util.Map;
+
 public class Schedule {
-    private int driverId;
+    private final int driverId;
 
-    private static final int[] DAYS = {1, 2, 3, 4, 5, 6, 7}; // 1=Monday, 7=Sunday
-    private static final int[] HOURS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23};
-    private static final int[] MINUTES = {0, 30};
+    // 1=Mon ... 7=Sun (matches your UI)
+    private static final int[] DAYS    = {1,2,3,4,5,6,7};
+    private static final int[] HOURS   = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23};
+    private static final int[] MINUTES = {0,30};
 
-    // Map of timeslots with the structure[day][hour][minute] = boolean
-    // The boolean value indicates whether the timeslot is available (true) or not (false).
-    private Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots;
-    
+    // [day][hour][minute] -> available?
+    private final Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots;
+
+    // Reuse these to avoid reallocations
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>> TYPE_REF =
+            new TypeReference<>() {};
+
     public Schedule(int driverId, String timeslotsJsonString) throws InvalidScheduleException {
         this.driverId = driverId;
         this.timeslots = timeslotsFromJsonString(timeslotsJsonString);
         isValidTimeslots(this.timeslots);
     }
 
-    public int getDriverId() {
-        return driverId;
-    }
+    public int getDriverId() { return driverId; }
 
-    
-    // Get the timeslots as a JSON string
-    // This is used to send the schedule to the client and for saving to the database
+    /** Serialize the whole grid for DB/transport. */
     public String getTimeslotsAsString() {
         try {
             return timeslotsToJsonString(timeslots);
         } catch (JsonProcessingException e) {
-            // This should never happen, but handle it just in case
             throw new RuntimeException("Failed to get timeslots as string", e);
         }
     }
-    
-    // Add a range of timeslots to the schedule
-    public void addTimeslots(int day, int startHour, int startMin, int endHour, int endMin) throws InvalidTimeRangeException {
+
+    /** Mark a single 30-min slot on/off. */
+    public void setTimeslot(int day, int hour, int minute, boolean value) throws InvalidTimeRangeException {
+        isValidTimeRange(day, hour, minute, hour, minute);
+        timeslots.get(day).get(hour).put(minute, value);
+    }
+
+    /** Read a single slot. */
+    public boolean isAvailable(int day, int hour, int minute) throws InvalidTimeRangeException {
+        isValidTimeRange(day, hour, minute, hour, minute);
+        Boolean v = timeslots.get(day).get(hour).get(minute);
+        return Boolean.TRUE.equals(v);
+    }
+
+    /** Add a contiguous range within one day (inclusive). */
+    public void addTimeslots(int day, int startHour, int startMin, int endHour, int endMin)
+            throws InvalidTimeRangeException {
         setTimeslots(day, startHour, startMin, endHour, endMin, true);
     }
-    
-    // Remove a range of timeslots from the schedule
-    public void removeTimeslots(int day, int startHour, int startMin, int endHour, int endMin) throws InvalidTimeRangeException {
+
+    /** Remove a contiguous range within one day (inclusive). */
+    public void removeTimeslots(int day, int startHour, int startMin, int endHour, int endMin)
+            throws InvalidTimeRangeException {
         setTimeslots(day, startHour, startMin, endHour, endMin, false);
     }
 
-    // Helper method to set a range of timeslots to a given value
-    private void setTimeslots(int day, int startHour, int startMin, int endHour, int endMin, boolean value) throws InvalidTimeRangeException {
+    private void setTimeslots(int day, int startHour, int startMin, int endHour, int endMin, boolean value)
+            throws InvalidTimeRangeException {
         isValidTimeRange(day, startHour, startMin, endHour, endMin);
-        
+
         for (int hour = startHour; hour <= endHour; hour++) {
             for (int minute : MINUTES) {
-                // Skip if this timeslot is before the start time
-                if (hour == startHour && minute < startMin) {
-                    continue;
-                }
-                // Skip if this timeslot is after the end time
-                if (hour == endHour && minute > endMin) {
-                    continue;
-                }
-                
+                if (hour == startHour && minute < startMin) continue;
+                if (hour == endHour   && minute > endMin)   continue;
                 timeslots.get(day).get(hour).put(minute, value);
             }
         }
     }
-    
-    // Factory method to create a blank schedule for a driver
+
+    /** Factory for a blank schedule (all false). */
     public static Schedule createBlank(int driverId) {
         try {
-            // Create empty timeslots with days 1-7, hours 0-23, minutes 0 and 30
-            Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots = new HashMap<>();
-
+            Map<Integer, Map<Integer, Map<Integer, Boolean>>> t = new HashMap<>();
             for (int day : DAYS) {
-                timeslots.put(day, new HashMap<>());
+                Map<Integer, Map<Integer, Boolean>> dayMap = new HashMap<>();
+                t.put(day, dayMap);
                 for (int hour : HOURS) {
-                    timeslots.get(day).put(hour, new HashMap<>());
-                    for (int minute : MINUTES) {
-                        timeslots.get(day).get(hour).put(minute, false);
-                    }
+                    Map<Integer, Boolean> hourMap = new HashMap<>();
+                    dayMap.put(hour, hourMap);
+                    for (int minute : MINUTES) hourMap.put(minute, false);
                 }
             }
-
-            String jsonString = timeslotsToJsonString(timeslots);
-            return new Schedule(driverId, jsonString);
+            return new Schedule(driverId, timeslotsToJsonString(t));
         } catch (InvalidScheduleException | JsonProcessingException e) {
-            // This should never happen, but handle it just in case
             throw new RuntimeException("Failed to create default schedule", e);
         }
     }
 
-    // Helper method to convert the timeslots map to a JSON string
-    private static String timeslotsToJsonString(Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots) throws JsonProcessingException {
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.writeValueAsString(timeslots);
+    // -------- JSON helpers --------
+
+    private static String timeslotsToJsonString(Map<Integer, Map<Integer, Map<Integer, Boolean>>> t)
+            throws JsonProcessingException {
+        return MAPPER.writeValueAsString(t);
     }
 
-    // Helper method to convert a JSON string to a timeslots map
-    private static Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslotsFromJsonString(String jsonString) throws InvalidScheduleException {
+    private static Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslotsFromJsonString(String json)
+            throws InvalidScheduleException {
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>> typeRef = 
-                new TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>>() {};
-            return mapper.readValue(jsonString, typeRef);
+            Map<Integer, Map<Integer, Map<Integer, Boolean>>> parsed = MAPPER.readValue(json, TYPE_REF);
+            // Validate structure to avoid NPE later
+            isValidTimeslots(parsed);
+            return parsed;
+        } catch (InvalidScheduleException e) {
+            throw e; // rethrow validation failure as-is
         } catch (Exception e) {
-            throw new InvalidScheduleException("Failed to parse schedule JSON string: " + jsonString, e);
+            throw new InvalidScheduleException("Failed to parse schedule JSON string", e);
         }
     }
-    
-    // Helper method to validate the structure of the timeslots map
-    // where the number of days, hours, and minutes are correct.
-    private static void isValidTimeslots(Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots) throws InvalidScheduleException {
-        if (timeslots == null) {
-            throw new InvalidScheduleException("Timeslots map cannot be null");
+
+    // -------- Validation helpers --------
+
+    private static void isValidTimeslots(Map<Integer, Map<Integer, Map<Integer, Boolean>>> t)
+            throws InvalidScheduleException {
+        if (t == null) throw new InvalidScheduleException("Timeslots map cannot be null");
+
+        if (t.size() != DAYS.length) {
+            throw new InvalidScheduleException("Timeslots must have 7 days, got: " + t.size());
         }
 
-        // Check number of day keys
-        if (timeslots.size() != DAYS.length) {
-            throw new InvalidScheduleException("Timeslots map must have 7 days, got: " + timeslots.size());
-        }
-        
-        // Check if all days exist
         for (int day : DAYS) {
-            if (!timeslots.containsKey(day)) {
-                throw new InvalidScheduleException("Missing day " + day + " in timeslots map");
-            }
-            
-            Map<Integer, Map<Integer, Boolean>> dayMap = timeslots.get(day);
-            if (dayMap == null) {
-                throw new InvalidScheduleException("Day " + day + " map cannot be null");
+            Map<Integer, Map<Integer, Boolean>> dayMap = t.get(day);
+            if (dayMap == null) throw new InvalidScheduleException("Day " + day + " map cannot be null");
+            if (dayMap.size() != HOURS.length) {
+                throw new InvalidScheduleException("Day " + day + " must have 24 hours, got: " + dayMap.size());
             }
 
-            // Check number of hour keys
-            if (dayMap.size() != HOURS.length) {
-                throw new InvalidScheduleException("Day " + day + " map must have 24 hours, got: " + dayMap.size());
-            }
-            
-            // Check if all hours exist for each day
             for (int hour : HOURS) {
-                if (!dayMap.containsKey(hour)) {
-                    throw new InvalidScheduleException("Missing hour " + hour + " for day " + day);
-                }
-                
                 Map<Integer, Boolean> hourMap = dayMap.get(hour);
                 if (hourMap == null) {
                     throw new InvalidScheduleException("Hour " + hour + " map cannot be null for day " + day);
                 }
-                
-                // Check number of minute keys
                 if (hourMap.size() != MINUTES.length) {
-                    throw new InvalidScheduleException("Hour " + hour + " map must have 0 and 30 minute, got: " + hourMap.size());
+                    throw new InvalidScheduleException("Hour " + hour + " must have minutes 0 and 30, got: " + hourMap.size());
                 }
-
-                // Check if all minutes exist for each hour
                 for (int minute : MINUTES) {
                     if (!hourMap.containsKey(minute)) {
-                        throw new InvalidScheduleException("Missing minute " + minute + " for hour " + hour + " on day " + day);
+                        throw new InvalidScheduleException("Missing minute " + minute + " at " + day + " " + hour);
                     }
                 }
             }
         }
     }
-    
-    // Helper method to check if a time range is valid
-    // where day, hour, and minute are within the correct ranges.
-    private static void isValidTimeRange(int day, int startHour, int startMin, int endHour, int endMin) throws InvalidTimeRangeException {
-        // Check day range
+
+    private static void isValidTimeRange(int day, int startHour, int startMin, int endHour, int endMin)
+            throws InvalidTimeRangeException {
+
         if (day < DAYS[0] || day > DAYS[DAYS.length - 1]) {
-            throw new InvalidTimeRangeException("Days not within range, got: " + day);
+            throw new InvalidTimeRangeException("Day not within range (1..7): " + day);
         }
-
-        // Check hour range
         if (startHour < HOURS[0] || startHour > HOURS[HOURS.length - 1]) {
-            throw new InvalidTimeRangeException("Start hour not within range, got: " + startHour);
+            throw new InvalidTimeRangeException("Start hour not within range (0..23): " + startHour);
         }
-
         if (endHour < HOURS[0] || endHour > HOURS[HOURS.length - 1]) {
-            throw new InvalidTimeRangeException("End hour not within range, got: " + endHour);
+            throw new InvalidTimeRangeException("End hour not within range (0..23): " + endHour);
+        }
+        if (!isAllowedMinute(startMin)) {
+            throw new InvalidTimeRangeException("Start minute must be 0 or 30, got: " + startMin);
+        }
+        if (!isAllowedMinute(endMin)) {
+            throw new InvalidTimeRangeException("End minute must be 0 or 30, got: " + endMin);
         }
 
-
-        // Check minute range
-        boolean isMinuteValid = false;
-        for (int minute : MINUTES) {
-            if (startMin == minute) {
-                isMinuteValid = true;
-                break;
-            }
-        }
-        if (!isMinuteValid) {
-            throw new InvalidTimeRangeException("Start minute not within range, got: " + startMin);
-        }
-
-        isMinuteValid = false;
-        for (int minute : MINUTES) {
-            if (endMin == minute) {
-                isMinuteValid = true;
-                break;
-            }
-        }
-        if (!isMinuteValid) {
-            throw new InvalidTimeRangeException("End minute not within range, got: " + endMin);
-        }
-        
-        // Check that start time is earlier than end time
-        int startTimeInMinutes = startHour * 60 + startMin;
-        int endTimeInMinutes = endHour * 60 + endMin;
-        
-        if (startTimeInMinutes > endTimeInMinutes) {
-            throw new InvalidTimeRangeException(
-                String.format("Start time (%02d:%02d) must be earlier than end time (%02d:%02d)", 
-                    startHour, startMin, endHour, endMin));
+        int start = startHour * 60 + startMin;
+        int end   = endHour   * 60 + endMin;
+        if (start > end) {
+            throw new InvalidTimeRangeException(String.format(
+                    "Start (%02d:%02d) must be <= end (%02d:%02d)", startHour, startMin, endHour, endMin));
         }
     }
+
+    private static boolean isAllowedMinute(int m) { return m == 0 || m == 30; }
 }
