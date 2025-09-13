@@ -6,11 +6,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.HashMap;
 import java.util.Map;
-
+// Schedule class to represent the availability schedule of a driver
 public class Schedule {
     private final int driverId;
 
-    // 1=Mon ... 7=Sun (matches your UI)
+    // 1=Mon ... 7=Sun
     private static final int[] DAYS    = {1,2,3,4,5,6,7};
     private static final int[] HOURS   = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23};
     private static final int[] MINUTES = {0,30};
@@ -40,6 +40,7 @@ public class Schedule {
         }
     }
 
+    // Helper method to set a range of timeslots to a given value
     /** Mark a single 30-min slot on/off. */
     public void setTimeslot(int day, int hour, int minute, boolean value) throws InvalidTimeRangeException {
         isValidTimeRange(day, hour, minute, hour, minute);
@@ -104,17 +105,16 @@ public class Schedule {
         return MAPPER.writeValueAsString(t);
     }
 
-    private static Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslotsFromJsonString(String json)
+    // Helper method to convert a JSON string to a timeslots map
+    private static Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslotsFromJsonString(String jsonString)
             throws InvalidScheduleException {
         try {
-            Map<Integer, Map<Integer, Map<Integer, Boolean>>> parsed = MAPPER.readValue(json, TYPE_REF);
-            // Validate structure to avoid NPE later
-            isValidTimeslots(parsed);
-            return parsed;
-        } catch (InvalidScheduleException e) {
-            throw e; // rethrow validation failure as-is
+            ObjectMapper mapper = new ObjectMapper();
+            TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>> typeRef =
+                    new TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>>() {};
+            return mapper.readValue(jsonString, typeRef);
         } catch (Exception e) {
-            throw new InvalidScheduleException("Failed to parse schedule JSON string", e);
+            throw new InvalidScheduleException("Failed to parse schedule JSON string: " + jsonString, e);
         }
     }
 

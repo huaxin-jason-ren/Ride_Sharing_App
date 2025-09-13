@@ -2,7 +2,6 @@ package com.unimelb.swen90007.reactexampleapi.api.driver;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unimelb.swen90007.reactexampleapi.api.BaseResource;
-import com.unimelb.swen90007.reactexampleapi.api.RideContextListener;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.service.ConflictException;
 import com.unimelb.swen90007.reactexampleapi.service.driver.DriverRideService;
@@ -14,6 +13,23 @@ import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+
+/**
+ * Driver-side ride operations.
+ *
+ * Base path: /driver/rides/*
+ *
+ * Auth/Test header (required for every endpoint here):
+ *   - X-Debug-DriverId: <int>  // temporary test header to identify the driver
+ *
+ * Status codes used:
+ *   - 200 OK           : request succeeded
+ *   - 401 Unauthorized : missing/invalid X-Debug-DriverId
+ *   - 404 Not Found    : no current ride / ride not found for driver context
+ *   - 405 Method Not Allowed : wrong HTTP method or path
+ *   - 409 Conflict     : invalid state transition (e.g., accept on non-REQUESTED ride)
+ *   - 500 Server Error : unexpected error
+ */
 
 @WebServlet(name = "driverRides", urlPatterns = {"/driver/rides/*"})
 public class DriverRideResource extends BaseResource {
@@ -27,9 +43,42 @@ public class DriverRideResource extends BaseResource {
         if (driver == null) throw new IllegalStateException("DriverRideService not initialized");
     }
 
-    // GET  /driver/rides/available
-    // GET  /driver/rides/current
-    // POST /driver/rides/{id}/accept
+    /**
+     * GET /driver/rides/available
+     *
+     * Description:
+     *   Returns the list of REQUESTED (unassigned) rides visible to the driver,
+     *   subject to driver availability rules (enforced by the service).
+     *
+     * Headers:
+     *   - X-Debug-DriverId: <int> (required)
+     *
+     * Request: no query/body
+     *
+     * 200 Response JSON:
+     *   {
+     *     "items": [ Ride, ... ]
+     *   }
+     *   where Ride is your domain JSON (e.g., { "id": 1, "pickupPostcode": "3000", ... })
+     *
+     * 401: { "error": "Unauthorized", "detail": "X-Debug-DriverId required" }
+     * 500: { "error": "List available failed" }
+     *
+     * GET /driver/rides/current
+     *
+     * Description:
+     *   Returns the driver's current in-progress ride (e.g., ACCEPTED/ENROUTE),
+     *   if any.
+     *
+     * Headers:
+     *   - X-Debug-DriverId: <int> (required)
+     *
+     * 200 Response JSON:
+     *   Ride
+     *
+     * 401: { "error": "Unauthorized", "detail": "X-Debug-DriverId required" }
+     * 404: { "error": "Not found" }  // no current ride
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String p = path(req);
@@ -44,6 +93,28 @@ public class DriverRideResource extends BaseResource {
         methodNotAllowed(resp);
     }
 
+    /**
+     * POST /driver/rides/{id}/accept
+     *
+     * Description:
+     *   Driver attempts to accept a REQUESTED ride.
+     *   On success, assigns the driver and returns the updated Ride.
+     *
+     * Headers:
+     *   - X-Debug-DriverId: <int> (required)
+     *
+     * Path Params:
+     *   - {id}: integer ride id
+     *
+     * Body: none
+     *
+     * 200 Response JSON:
+     *   Ride  // updated ride now in ACCEPTED with driverUserId set
+     *
+     * 401: { "error": "Unauthorized", "detail": "X-Debug-DriverId required" }
+     * 409: { "error": "Ride not in REQUESTED or already assigned" }
+     * 500: { "error": "Accept ride failed: <message>" }
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String p = path(req);

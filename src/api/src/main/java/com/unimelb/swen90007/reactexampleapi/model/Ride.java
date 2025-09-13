@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class Ride {
+    public enum Status { REQUESTED, ACCEPTED, ENROUTE, COMPLETED, CANCELLED }
     private final int id;
     private final int riderUserId;
     private Integer driverUserId; // nullable until accepted
@@ -14,24 +15,29 @@ public class Ride {
     private final String dropPostcode;
     private final Instant scheduledAt;
     private final int priceCents;
-    private final String currency;
-    private RideStatus status;
+    private Status status;
 
     // Allowed state transitions
-    private static final Map<RideStatus, Set<RideStatus>> ALLOWED = new EnumMap<>(RideStatus.class);
+    private static final Map<Status, Set<Status>> ALLOWED = new EnumMap<>(Status.class);
     static {
-        ALLOWED.put(RideStatus.REQUESTED, EnumSet.of(RideStatus.ACCEPTED, RideStatus.CANCELLED));
-        ALLOWED.put(RideStatus.ACCEPTED,  EnumSet.of(RideStatus.ENROUTE));
-        ALLOWED.put(RideStatus.ENROUTE,   EnumSet.of(RideStatus.COMPLETED));
-        ALLOWED.put(RideStatus.COMPLETED, EnumSet.noneOf(RideStatus.class));
-        ALLOWED.put(RideStatus.CANCELLED, EnumSet.noneOf(RideStatus.class));
+        ALLOWED.put(Status.REQUESTED, EnumSet.of(Status.ACCEPTED, Status.CANCELLED));
+        ALLOWED.put(Status.ACCEPTED,  EnumSet.of(Status.ENROUTE));
+        ALLOWED.put(Status.ENROUTE,   EnumSet.of(Status.COMPLETED));
+        ALLOWED.put(Status.COMPLETED, EnumSet.noneOf(Status.class));
+        ALLOWED.put(Status.CANCELLED, EnumSet.noneOf(Status.class));
     }
 
     // constructor for DB-loaded rides
     public Ride(int id, int riderUserId, Integer driverUserId,
                 String pickupPostcode, String dropPostcode,
-                Instant scheduledAt, int priceCents, String currency,
-                RideStatus status) {
+                Instant scheduledAt, int priceCents,
+                Status status) {
+        if (id < 0) throw new IllegalArgumentException("id cannot be negative");
+        if (riderUserId <= 0) throw new IllegalArgumentException("Invalid rider id");
+        if (driverUserId != null && driverUserId <= 0) throw new IllegalArgumentException("Invalid driver id");
+        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
+        if (scheduledAt == null) throw new IllegalArgumentException("scheduledAt cannot be null");
+        if (priceCents < 0) throw new IllegalArgumentException("priceCents must be non-negative");
         this.id = id;
         this.riderUserId = riderUserId;
         this.driverUserId = driverUserId;
@@ -39,48 +45,50 @@ public class Ride {
         this.dropPostcode = dropPostcode;
         this.scheduledAt = scheduledAt;
         this.priceCents = priceCents;
-        this.currency = currency;
         this.status = status;
     }
 
     // factory for creating a new ride
     public static Ride toCreate(int riderUserId, String pickupPostcode, String dropPostcode,
-                                Instant scheduledAt, int priceCents, String currency) {
+                                Instant scheduledAt, int priceCents) {
+        if (riderUserId <= 0) throw new IllegalArgumentException("Invalid rider id");
+        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
         return new Ride(0, riderUserId, null,
-                pickupPostcode.trim(), dropPostcode.trim(),
-                scheduledAt, priceCents, currency, RideStatus.REQUESTED);
+                pickupPostcode, dropPostcode,
+                scheduledAt, priceCents, Status.REQUESTED);
     }
 
     // --- Domain behavior ---
 
     public void acceptByDriver(int driverUserId) {
-        requireTransition(RideStatus.ACCEPTED);
+        if (driverUserId <= 0) throw new IllegalArgumentException("Invalid driver id");
+        requireTransition(Status.ACCEPTED);
         if (this.driverUserId != null) throw new IllegalStateException("Ride already has a driver");
         this.driverUserId = driverUserId;
-        this.status = RideStatus.ACCEPTED;
+        this.status = Status.ACCEPTED;
     }
 
-    public void begin() {
-        requireTransition(RideStatus.ENROUTE);
+    public void enroute() {
+        requireTransition(Status.ENROUTE);
         ensureDriverAssigned();
-        this.status = RideStatus.ENROUTE;
+        this.status = Status.ENROUTE;
     }
 
     public void complete() {
-        requireTransition(RideStatus.COMPLETED);
+        requireTransition(Status.COMPLETED);
         ensureDriverAssigned();
-        this.status = RideStatus.COMPLETED;
+        this.status = Status.COMPLETED;
     }
 
     public void cancelByRider(int riderUserId) {
         if (riderUserId != this.riderUserId) {
             throw new IllegalArgumentException("Only the requesting rider can cancel");
         }
-        requireTransition(RideStatus.CANCELLED);
-        this.status = RideStatus.CANCELLED;
+        requireTransition(Status.CANCELLED);
+        this.status = Status.CANCELLED;
     }
 
-    private void requireTransition(RideStatus target) {
+    private void requireTransition(Status target) {
         if (!ALLOWED.getOrDefault(this.status, Set.of()).contains(target)) {
             throw new IllegalStateException("Invalid transition: " + status + " -> " + target);
         }
@@ -100,10 +108,9 @@ public class Ride {
     public String getDropPostcode() { return dropPostcode; }
     public Instant getScheduledAt() { return scheduledAt; }
     public int getPriceCents() { return priceCents; }
-    public String getCurrency() { return currency; }
-    public RideStatus getStatus() { return status; }
+    public Status getStatus() { return status; }
 
     public boolean isTerminal() {
-        return status == RideStatus.CANCELLED || status == RideStatus.COMPLETED;
+        return status == Status.CANCELLED || status == Status.COMPLETED;
     }
 }

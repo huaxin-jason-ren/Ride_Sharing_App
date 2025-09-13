@@ -14,11 +14,12 @@ import java.util.Map;
 
 public abstract class BaseResource extends HttpServlet {
     protected ObjectMapper mapper;
+    protected static final String MAPPER_KEY = "mapper";
 
     @Override
     public void init(ServletConfig config) throws ServletException {
         super.init(config);
-        Object m = getServletContext().getAttribute(RideContextListener.MAPPER);
+        Object m = getServletContext().getAttribute(MAPPER_KEY);
         if (m instanceof ObjectMapper om) {
             this.mapper = om;
         } else {

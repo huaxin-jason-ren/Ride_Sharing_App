@@ -3,7 +3,6 @@ package com.unimelb.swen90007.reactexampleapi.dao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.model.RideStatus;
 
 import java.sql.*;
 import java.util.*;
@@ -17,11 +16,16 @@ public class PostgresRideDao implements RideDao {
 
     @Override
     public Ride insert(Ride ride) throws DaoException {
+        // Precondition: a rider cannot have more than one non-terminal ride
+        if (hasActiveRideForRider(ride.getRiderUserId())) {
+            throw new com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException(
+                    "Active ride already exists for rider " + ride.getRiderUserId());
+        }
         final String sql = """
             INSERT INTO %s.rides
             (rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
-             price_cents, currency, status)
-            VALUES (?,?,?,?,?,?,?,?::app.ride_status)
+             price_cents, status)
+            VALUES (?,?,?,?,?,?,?::app.ride_status)
             RETURNING ride_id
         """.formatted(schema);
 
@@ -33,9 +37,8 @@ public class PostgresRideDao implements RideDao {
             ps.setString(4, ride.getDropPostcode());
             ps.setTimestamp(5, Timestamp.from(ride.getScheduledAt()));
             ps.setInt(6, ride.getPriceCents());
-            ps.setString(7, ride.getCurrency());
-            // Option A: cast parameter with enum type
-            ps.setString(8, ride.getStatus().name());
+            // Option A: cast parameter with enum type (index 7)
+            ps.setString(7, ride.getStatus().name());
             // Option B (alternative): ps.setObject(8, ride.getStatus().name(), Types.OTHER);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -49,7 +52,6 @@ public class PostgresRideDao implements RideDao {
                         ride.getDropPostcode(),
                         ride.getScheduledAt(),
                         ride.getPriceCents(),
-                        ride.getCurrency(),
                         ride.getStatus()
                 );
             }
@@ -60,26 +62,36 @@ public class PostgresRideDao implements RideDao {
         }
     }
 
-    @Override
-    public Optional<Ride> findById(int id) throws DaoException {
+    private boolean hasActiveRideForRider(int riderId) {
         final String sql = """
-            SELECT ride_id, rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
-                   price_cents, currency, status
-            FROM %s.rides
-            WHERE ride_id = ?
+            SELECT 1
+              FROM %s.rides
+             WHERE rider_user_id = ?
+               AND status NOT IN ('COMPLETED'::app.ride_status, 'CANCELLED'::app.ride_status)
+             LIMIT 1
         """.formatted(schema);
-
         Connection c = cp.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, id);
+            ps.setInt(1, riderId);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+                return rs.next();
             }
         } catch (SQLException e) {
-            throw new DaoException("RideDao.findById failed", e);
+            throw new DaoException("check active ride failed", e);
         } finally {
             cp.releaseConnection(c);
         }
+    }
+
+    @Override
+    public Optional<Ride> findById(int id) throws DaoException {
+        final String sql = """
+        SELECT ride_id, rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
+               price_cents, status
+          FROM %s.rides
+         WHERE ride_id = ?
+    """.formatted(schema);
+        return queryOne(sql, ps -> ps.setInt(1, id));
     }
 
     @FunctionalInterface
@@ -93,7 +105,23 @@ public class PostgresRideDao implements RideDao {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new DaoException("queryOne failed: " + e.getMessage(), e);
+            throw new DaoException("queryOne failed: " + sql, e); // include SQL
+        } finally {
+            cp.releaseConnection(c);
+        }
+    }
+
+    private List<Ride> queryMany(String sql, Binder binder) throws DaoException {
+        Connection c = cp.nextConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            binder.bind(ps);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Ride> out = new ArrayList<>();
+                while (rs.next()) out.add(map(rs));
+                return out;
+            }
+        } catch (SQLException e) {
+            throw new DaoException("queryMany failed: " + e.getMessage(), e);
         } finally {
             cp.releaseConnection(c);
         }
@@ -128,25 +156,14 @@ public class PostgresRideDao implements RideDao {
     @Override
     public List<Ride> findAvailable() throws DaoException {
         final String sql = """
-            SELECT ride_id, rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
-                   price_cents, currency, status
-              FROM %s.rides
-             WHERE status = 'REQUESTED'::app.ride_status
-               AND driver_user_id IS NULL
-             ORDER BY created_at DESC
-        """.formatted(schema);
-
-        Connection c = cp.nextConnection();
-        try (PreparedStatement ps = c.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            List<Ride> out = new ArrayList<>();
-            while (rs.next()) out.add(map(rs));
-            return out;
-        } catch (SQLException e) {
-            throw new DaoException("RideDao.findAvailable failed", e);
-        } finally {
-            cp.releaseConnection(c);
-        }
+        SELECT ride_id, rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
+               price_cents, status
+          FROM %s.rides
+         WHERE status = 'REQUESTED'::app.ride_status
+           AND driver_user_id IS NULL
+         ORDER BY created_at DESC
+    """.formatted(schema);
+        return queryMany(sql, ps -> {}); // no params
     }
 
     @Override
@@ -185,8 +202,7 @@ public class PostgresRideDao implements RideDao {
                 rs.getString("drop_postcode"),
                 rs.getTimestamp("scheduled_at").toInstant(),
                 rs.getInt("price_cents"),
-                rs.getString("currency"),
-                RideStatus.valueOf(rs.getString("status"))
+                Ride.Status.valueOf(rs.getString("status"))
         );
     }
 }
