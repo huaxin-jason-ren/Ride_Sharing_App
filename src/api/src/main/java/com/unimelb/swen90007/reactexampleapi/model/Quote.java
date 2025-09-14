@@ -17,10 +17,10 @@ public final class Quote {
     }
 
     /** Factory with validation and deterministic calculation. */
-    public static Quote of(String pickupPostcode, String dropPostcode, Instant when) {
-        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
-        return calculate(pickupPostcode, dropPostcode);
-    }
+//    public static Quote of(String pickupPostcode, String dropPostcode, Instant when) {
+//        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
+//        return calculate(pickupPostcode, dropPostcode);
+//    }
 
     /** Immediate quote where time comes from backend; skips time validation. */
     public static Quote ofImmediate(String pickupPostcode, String dropPostcode) {
