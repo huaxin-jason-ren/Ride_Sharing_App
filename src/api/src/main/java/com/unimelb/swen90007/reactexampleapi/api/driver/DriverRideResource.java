@@ -1,6 +1,5 @@
 package com.unimelb.swen90007.reactexampleapi.api.driver;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unimelb.swen90007.reactexampleapi.api.BaseResource;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.service.ConflictException;
@@ -34,7 +33,6 @@ import java.util.Map;
 @WebServlet(name = "driverRides", urlPatterns = {"/driver/rides/*"})
 public class DriverRideResource extends BaseResource {
     private DriverRideService driver;
-    private ObjectMapper mapper;
 
     @Override
     public void init(ServletConfig config) throws ServletException {

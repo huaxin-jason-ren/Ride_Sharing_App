@@ -45,4 +45,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_active_ride_per_rider
     ON app.rides (rider_user_id)
     WHERE status IN ('REQUESTED','ACCEPTED','ENROUTE');
 
+-- At most one active ride per driver (ACCEPTED/ENROUTE)
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_ride_per_driver
+    ON app.rides (driver_user_id)
+    WHERE driver_user_id IS NOT NULL
+    AND status IN ('ACCEPTED','ENROUTE');
+
 COMMIT;

@@ -1,7 +1,7 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
-import java.time.Clock;
-import java.time.Duration;
+// import java.time.Clock;
+// import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -11,8 +11,6 @@ public final class Quote {
     public final int priceCents;
     public final int etaMinutes;
 
-    private static final Duration MIN_LEAD = Duration.ofMinutes(5);
-
     private Quote(int priceCents, int etaMinutes) {
         this.priceCents = priceCents;
         this.etaMinutes = etaMinutes;
@@ -21,14 +19,13 @@ public final class Quote {
     /** Factory with validation and deterministic calculation. */
     public static Quote of(String pickupPostcode, String dropPostcode, Instant when) {
         RideRules.validatePostcodes(pickupPostcode, dropPostcode);
-        RideRules.validateScheduledAt(when, Clock.systemUTC(), MIN_LEAD);
-        return calculate(strip(pickupPostcode), strip(dropPostcode));
+        return calculate(pickupPostcode, dropPostcode);
     }
 
     /** Immediate quote where time comes from backend; skips time validation. */
     public static Quote ofImmediate(String pickupPostcode, String dropPostcode) {
         RideRules.validatePostcodes(pickupPostcode, dropPostcode);
-        return calculate(strip(pickupPostcode), strip(dropPostcode));
+        return calculate(pickupPostcode, dropPostcode);
     }
 
     private static Quote calculate(String p1, String p2) {
@@ -45,6 +42,6 @@ public final class Quote {
         return new Quote(price, eta);
     }
 
-    private static String strip(String s) { return s == null ? null : s.trim(); }
+    // inputs are validated; no trimming here to keep strictness
     private static boolean inRange(int v, int lo, int hi) { return v >= lo && v <= hi; }
 }

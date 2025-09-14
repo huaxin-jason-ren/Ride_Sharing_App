@@ -80,13 +80,13 @@ public class Ride {
         this.status = Status.COMPLETED;
     }
 
-    public void cancelByRider(int riderUserId) {
-        if (riderUserId != this.riderUserId) {
-            throw new IllegalArgumentException("Only the requesting rider can cancel");
-        }
-        requireTransition(Status.CANCELLED);
-        this.status = Status.CANCELLED;
-    }
+//    public void cancelByRider(int riderUserId) {
+//        if (riderUserId != this.riderUserId) {
+//            throw new IllegalArgumentException("Only the requesting rider can cancel");
+//        }
+//        requireTransition(Status.CANCELLED);
+//        this.status = Status.CANCELLED;
+//    }
 
     private void requireTransition(Status target) {
         if (!ALLOWED.getOrDefault(this.status, Set.of()).contains(target)) {

@@ -16,11 +16,6 @@ public class PostgresRideDao implements RideDao {
 
     @Override
     public Ride insert(Ride ride) throws DaoException {
-        // Precondition: a rider cannot have more than one non-terminal ride
-        if (hasActiveRideForRider(ride.getRiderUserId())) {
-            throw new com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException(
-                    "Active ride already exists for rider " + ride.getRiderUserId());
-        }
         final String sql = """
             INSERT INTO %s.rides
             (rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at,
@@ -56,28 +51,11 @@ public class PostgresRideDao implements RideDao {
                 );
             }
         } catch (SQLException e) {
-            throw new DaoException("RideDao.insert failed (SQLSTATE=" + e.getSQLState() + "): " + e.getMessage(), e);
-        } finally {
-            cp.releaseConnection(c);
-        }
-    }
-
-    private boolean hasActiveRideForRider(int riderId) {
-        final String sql = """
-            SELECT 1
-              FROM %s.rides
-             WHERE rider_user_id = ?
-               AND status NOT IN ('COMPLETED'::app.ride_status, 'CANCELLED'::app.ride_status)
-             LIMIT 1
-        """.formatted(schema);
-        Connection c = cp.nextConnection();
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, riderId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
+            // Map unique violation from partial index one_active_ride_per_rider to a conflict
+            if ("23505".equals(e.getSQLState())) {
+                throw new ConflictDaoException("Active ride already exists for rider", e);
             }
-        } catch (SQLException e) {
-            throw new DaoException("check active ride failed", e);
+            throw new DaoException("RideDao.insert failed (SQLSTATE=" + e.getSQLState() + "): " + e.getMessage(), e);
         } finally {
             cp.releaseConnection(c);
         }

@@ -52,15 +52,12 @@ public class RiderRideResource extends BaseResource {
      * Form params (all required):
      *   - pickupPostcode : string (4-digit AU postcode, e.g., "3000")
      *   - dropPostcode   : string (4-digit AU postcode)
-     *   - scheduledAt    : ISO-8601 instant, e.g., "2025-09-22T10:00:00Z"
      *
      * 200 Response JSON:
      *   {
      *     "pickupPostcode": "3000",
      *     "dropPostcode": "3045",
-     *     "scheduledAt": "2025-09-22T10:00:00Z",
      *     "fareCents": 6000,
-     *     "rule": "AIRPORT|INTERSTATE|REGIONAL|METRO"
      *   }
      *
      * 400: { "error": "<validation message>" }
@@ -75,12 +72,11 @@ public class RiderRideResource extends BaseResource {
      * Headers:
      *   - X-Debug-RiderId: <int> (required)
      *
-     * Form params (required unless noted):
+     * Form params (all required):
      *   - pickupPostcode       : string (4-digit AU postcode)
      *   - dropPostcode         : string (4-digit AU postcode)
-     *   - scheduledAt          : ISO-8601 instant, e.g., "2025-09-22T10:00:00Z"
-     *   - expectedPriceCents   : integer (optional) — last quoted fare used for client-side confirmation;
-     *                             if provided and mismatched, returns 409 with an error message.
+     *   - expectedPriceCents   : integer — last quoted fare used for client-side confirmation;
+     *                             if mismatched, returns 409 with an error message.
      *
      * 201 Response headers:
      *   - Location: /rider/rides/{id}
@@ -160,13 +156,11 @@ public class RiderRideResource extends BaseResource {
 
         String pickup = trimOrNull(req.getParameter("pickupPostcode"));
         String drop   = trimOrNull(req.getParameter("dropPostcode"));
-        String epcStr = trimOrNull(req.getParameter("expectedPriceCents")); // optional
-
-        Integer expectedPriceCents = null;
-        if (epcStr != null && !epcStr.isBlank()) {
-            try { expectedPriceCents = Integer.valueOf(epcStr); }
-            catch (NumberFormatException nfe) { badRequest(resp, "expectedPriceCents must be an integer"); return; }
-        }
+        String epcStr = trimOrNull(req.getParameter("expectedPriceCents")); // required
+        if (epcStr == null || epcStr.isBlank()) { badRequest(resp, "expectedPriceCents is required"); return; }
+        Integer expectedPriceCents;
+        try { expectedPriceCents = Integer.valueOf(epcStr); }
+        catch (NumberFormatException nfe) { badRequest(resp, "expectedPriceCents must be an integer"); return; }
 
         try {
             Ride r = rider.requestRideNow(riderId, pickup, drop, expectedPriceCents);
