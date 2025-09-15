@@ -6,7 +6,11 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.unimelb.swen90007.reactexampleapi.dao.ConnectionProvider;
 import com.unimelb.swen90007.reactexampleapi.dao.PostgresRideDao;
+import com.unimelb.swen90007.reactexampleapi.dao.PostgresScheduleDao;
+import com.unimelb.swen90007.reactexampleapi.dao.PostgresWalletDao;
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
+import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
+import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
 import com.unimelb.swen90007.reactexampleapi.service.driver.DriverRideService;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -30,7 +34,9 @@ public class DriverRideContextListener implements ServletContextListener {
             sce.getServletContext().setAttribute("connectionProvider", cp);
         }
         RideDao rideDao = new PostgresRideDao(cp);
-        sce.getServletContext().setAttribute(DRIVER_RIDE_SERVICE, new DriverRideService(rideDao));
+        ScheduleDao scheduleDao = new PostgresScheduleDao(cp);
+        WalletDao walletDao = new PostgresWalletDao(cp);
+        sce.getServletContext().setAttribute(DRIVER_RIDE_SERVICE, new DriverRideService(rideDao, scheduleDao, walletDao));
 
         // Provide shared ObjectMapper if absent
         if (sce.getServletContext().getAttribute("mapper") == null) {

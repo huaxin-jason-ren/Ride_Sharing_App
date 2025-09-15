@@ -13,5 +13,7 @@ public interface RideDao {
     Optional<Ride> findCurrentForDriver(int driverId) throws DaoException;
     List<Ride> findAvailable() throws DaoException;                 // REQUESTED & no driver
     void assignDriver(int rideId, int driverUserId) throws DaoException; // set driver + ACCEPTED
+    void markEnroute(int rideId, int driverUserId) throws DaoException;
+    void markCompleted(int rideId, int driverUserId) throws DaoException;
 }
 

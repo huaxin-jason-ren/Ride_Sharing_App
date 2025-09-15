@@ -170,6 +170,46 @@ public class PostgresRideDao implements RideDao {
         }
     }
 
+    @Override
+    public void markEnroute(int rideId, int driverUserId) throws DaoException {
+        final String sql = """
+            UPDATE %s.rides
+               SET status = 'ENROUTE'::app.ride_status
+             WHERE ride_id = ?
+               AND driver_user_id = ?
+               AND status = 'ACCEPTED'::app.ride_status
+        """.formatted(schema);
+        Connection c = cp.nextConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, rideId);
+            ps.setInt(2, driverUserId);
+            int updated = ps.executeUpdate();
+            if (updated == 0) throw new DaoException("markEnroute failed: invalid state");
+        } catch (SQLException e) {
+            throw new DaoException("RideDao.markEnroute failed", e);
+        } finally { cp.releaseConnection(c); }
+    }
+
+    @Override
+    public void markCompleted(int rideId, int driverUserId) throws DaoException {
+        final String sql = """
+            UPDATE %s.rides
+               SET status = 'COMPLETED'::app.ride_status
+             WHERE ride_id = ?
+               AND driver_user_id = ?
+               AND status = 'ENROUTE'::app.ride_status
+        """.formatted(schema);
+        Connection c = cp.nextConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, rideId);
+            ps.setInt(2, driverUserId);
+            int updated = ps.executeUpdate();
+            if (updated == 0) throw new DaoException("markCompleted failed: invalid state");
+        } catch (SQLException e) {
+            throw new DaoException("RideDao.markCompleted failed", e);
+        } finally { cp.releaseConnection(c); }
+    }
+
     private Ride map(ResultSet rs) throws SQLException {
         Integer driverId = (Integer) rs.getObject("driver_user_id"); // null-safe get
         return new Ride(

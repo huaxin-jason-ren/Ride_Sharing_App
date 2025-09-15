@@ -120,6 +120,14 @@ public class DriverRideResource extends BaseResource {
             handleAccept(req, resp);
             return;
         }
+        if (p.matches("^/\\d+/enroute$")) {
+            handleEnroute(req, resp);
+            return;
+        }
+        if (p.matches("^/\\d+/complete$")) {
+            handleComplete(req, resp);
+            return;
+        }
         methodNotAllowed(resp);
     }
 
@@ -129,7 +137,7 @@ public class DriverRideResource extends BaseResource {
             unauthorized(resp, "X-Debug-DriverId required");
             return;
         }
-        List<Ride> items = driver.listAvailable();
+        List<Ride> items = driver.listAvailable(driverId);
         writeJson(resp, 200, Map.of("items", items));
     }
 
@@ -164,5 +172,21 @@ public class DriverRideResource extends BaseResource {
             e.printStackTrace();
             serverError(resp, "Accept ride failed: " + e.getMessage());
         }
+    }
+
+    private void handleEnroute(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        var driverId = debugId(req, "X-Debug-DriverId");
+        if (driverId == null) { unauthorized(resp, "X-Debug-DriverId required"); return; }
+        int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+        try { var updated = driver.enroute(rideId, driverId); writeJson(resp, 200, updated); }
+        catch (Exception e) { serverError(resp, "Enroute failed: " + e.getMessage()); }
+    }
+
+    private void handleComplete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        var driverId = debugId(req, "X-Debug-DriverId");
+        if (driverId == null) { unauthorized(resp, "X-Debug-DriverId required"); return; }
+        int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+        try { var updated = driver.complete(rideId, driverId); writeJson(resp, 200, updated); }
+        catch (Exception e) { serverError(resp, "Complete failed: " + e.getMessage()); }
     }
 }
