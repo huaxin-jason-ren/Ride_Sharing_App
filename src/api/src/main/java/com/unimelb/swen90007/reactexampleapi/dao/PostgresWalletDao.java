@@ -32,7 +32,7 @@ public class PostgresWalletDao implements WalletDao {
 
     @Override
     public void ensure(int userId) throws DaoException {
-        final String sql = "INSERT INTO %s.wallets(user_id, balance_cents) VALUES(?, 0) ON CONFLICT (user_id) DO NOTHING".formatted(schema);
+        final String sql = "INSERT INTO %s.wallets(user_id, balance_cents) VALUES(?, 1000) ON CONFLICT (user_id) DO NOTHING".formatted(schema);
         Connection c = cp.nextConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, userId);

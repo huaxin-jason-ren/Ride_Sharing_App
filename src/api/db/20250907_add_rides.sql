@@ -54,7 +54,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_active_ride_per_driver
 -- Wallets: one wallet per user, default 0 cents
 CREATE TABLE IF NOT EXISTS app.wallets (
     user_id        INTEGER PRIMARY KEY REFERENCES app.users(user_id) ON DELETE CASCADE,
-    balance_cents  INTEGER NOT NULL CHECK (balance_cents >= 0)
+    balance_cents  INTEGER NOT NULL DEFAULT 1000 CHECK (balance_cents >= 0)
 );
 
 -- Ensure a wallet row exists for every user created so far (idempotent)
