@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import TopBar from "./Topbar";
 
 /**
  * Config
@@ -169,7 +170,7 @@ const toServerPayload = (w: WindowBlock) => ({
     endMin: w.endBlockMin,
 });
 
-export default function AvailabilityPage() {
+export default function SchedulePage() {
     /** Toasts */
     const [toasts, setToasts] = useState<Toast[]>([]);
     const nextToastId = useMemo(() => ({ v: 1 }), []);
@@ -307,220 +308,223 @@ export default function AvailabilityPage() {
     const windows = useMemo(() => scheduleToWindows(schedule), [schedule]);
 
     return (
-        <div
-            style={{
-                maxWidth: 960,
-                margin: "24px auto",
-                fontFamily: "system-ui, sans-serif",
-                userSelect: "none",
-            }}
-            onPointerUp={onPointerUpAnywhere}
-            onPointerCancel={onPointerUpAnywhere}
-        >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <h1 style={{ margin: 0 }}>Driver Availability</h1>
-                {dirty && (
-                    <span
-                        aria-live="polite"
-                        style={{
-                            fontSize: 12,
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            background: "#fff7ed",
-                            color: "#9a3412",
-                            border: "1px solid #fdba74",
-                        }}
-                    >
-            Unsaved changes
-          </span>
-                )}
-            </div>
-
-            <ToastHost toasts={toasts} remove={removeToast} />
-
-            {loading && <div style={{ marginTop: 8 }}>Loading…</div>}
-
-            {/* ==== GRID SECTION ==== */}
-            <section
+        <div>
+            <TopBar />
+            <div
                 style={{
-                    border: "2px solid #ddd",
-                    borderRadius: 8,
-                    padding: 16,
-                    marginTop: 12,
-                    marginBottom: 20,
+                    maxWidth: 960,
+                    margin: "24px auto",
+                    fontFamily: "system-ui, sans-serif",
+                    userSelect: "none",
                 }}
+                onPointerUp={onPointerUpAnywhere}
+                onPointerCancel={onPointerUpAnywhere}
             >
-                <h2 style={{ marginTop: 0, fontSize: 18 }}>Edit Weekly Availability</h2>
-                <p style={{ marginTop: 0, color: "#666" }}>
-                    Click or drag to toggle 30‑minute blocks. Changes are local until you press <strong>Save</strong>.
-                </p>
-
-                <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 8 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 14, height: 14, background: ON_BG, boxShadow: `inset 0 0 0 2px ${ON_STROKE}`, borderRadius: 2 }} />
-            <span style={{ color: "#334155", fontSize: 12 }}>Available</span>
-          </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 14, height: 14, background: OFF_BG, boxShadow: `inset 0 0 0 1px ${BORDER_COLOR}`, borderRadius: 2 }} />
-            <span style={{ color: "#334155", fontSize: 12 }}>Unavailable</span>
-          </span>
-                </div>
-
-                {/* Grid */}
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "72px repeat(7, 1fr)",
-                        gap: 0,
-                        borderTop: `1px solid ${BORDER_COLOR}`,
-                        borderLeft: `1px solid ${BORDER_COLOR}`,
-                    }}
-                >
-                    {/* Header row */}
-                    <div style={{ borderRight: `1px solid ${BORDER_COLOR}`, padding: "6px 8px" }} />
-                    {DAYS.map((d) => (
-                        <div
-                            key={d.value}
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <h1 style={{ margin: 0 }}>Driver Availability</h1>
+                    {dirty && (
+                        <span
+                            aria-live="polite"
                             style={{
-                                textAlign: "center",
-                                fontWeight: 700,
-                                padding: "8px 0",
-                                borderRight: `1px solid ${BORDER_COLOR}`,
-                                background: "#f1f5f9",
+                                fontSize: 12,
+                                padding: "2px 8px",
+                                borderRadius: 999,
+                                background: "#fff7ed",
+                                color: "#9a3412",
+                                border: "1px solid #fdba74",
                             }}
                         >
-                            {d.label}
-                        </div>
-                    ))}
+                Unsaved changes
+            </span>
+                    )}
+                </div>
 
-                    {/* Rows: 48 half-hours */}
-                    {SLOTS.map(({ h, m, label }, rowIdx) => (
-                        <React.Fragment key={rowIdx}>
-                            {/* time label */}
+                <ToastHost toasts={toasts} remove={removeToast} />
+
+                {loading && <div style={{ marginTop: 8 }}>Loading…</div>}
+
+                {/* ==== GRID SECTION ==== */}
+                <section
+                    style={{
+                        border: "2px solid #ddd",
+                        borderRadius: 8,
+                        padding: 16,
+                        marginTop: 12,
+                        marginBottom: 20,
+                    }}
+                >
+                    <h2 style={{ marginTop: 0, fontSize: 18 }}>Edit Weekly Availability</h2>
+                    <p style={{ marginTop: 0, color: "#666" }}>
+                        Click or drag to toggle 30‑minute blocks. Changes are local until you press <strong>Save</strong>.
+                    </p>
+
+                    <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 8 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 14, height: 14, background: ON_BG, boxShadow: `inset 0 0 0 2px ${ON_STROKE}`, borderRadius: 2 }} />
+                <span style={{ color: "#334155", fontSize: 12 }}>Available</span>
+            </span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 14, height: 14, background: OFF_BG, boxShadow: `inset 0 0 0 1px ${BORDER_COLOR}`, borderRadius: 2 }} />
+                <span style={{ color: "#334155", fontSize: 12 }}>Unavailable</span>
+            </span>
+                    </div>
+
+                    {/* Grid */}
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "72px repeat(7, 1fr)",
+                            gap: 0,
+                            borderTop: `1px solid ${BORDER_COLOR}`,
+                            borderLeft: `1px solid ${BORDER_COLOR}`,
+                        }}
+                    >
+                        {/* Header row */}
+                        <div style={{ borderRight: `1px solid ${BORDER_COLOR}`, padding: "6px 8px" }} />
+                        {DAYS.map((d) => (
                             <div
-                                onPointerDown={(e) => e.preventDefault()}
+                                key={d.value}
                                 style={{
-                                    position: "sticky",
-                                    left: 0,
-                                    zIndex: 1,
-                                    fontSize: 12,
-                                    color: "#475569",
-                                    padding: "0 8px",
-                                    lineHeight: `${ROW_HEIGHT}px`,
-                                    height: ROW_HEIGHT,
+                                    textAlign: "center",
+                                    fontWeight: 700,
+                                    padding: "8px 0",
                                     borderRight: `1px solid ${BORDER_COLOR}`,
-                                    borderBottom: m === 30
-                                        ? `1px dashed ${BORDER_COLOR}`
-                                        : `1px solid ${HOUR_LINE}`,
-                                    background: "#f8fafc",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "flex-end",
+                                    background: "#f1f5f9",
                                 }}
                             >
-                                {label}
+                                {d.label}
                             </div>
-
-                            {/* seven day cells */}
-                            {DAYS.map((d) => {
-                                const on = schedule[String(d.value)][String(h)][m];
-                                return (
-                                    <div
-                                        key={`${d.value}-${h}-${m}`}
-                                        onPointerDown={(e) => onCellPointerDown(e, d.value, h, m)}
-                                        onPointerEnter={(e) => onCellPointerEnter(e, d.value, h, m)}
-                                        style={{
-                                            height: ROW_HEIGHT,
-                                            borderRight: `1px solid ${BORDER_COLOR}`,
-                                            borderBottom: m === 30 ? `1px dashed ${BORDER_COLOR}` : `1px solid ${HOUR_LINE}`,
-                                            background: on ? ON_BG : OFF_BG,
-                                            boxShadow: on ? `inset 0 0 0 2px ${ON_STROKE}` : `inset 0 0 0 1px ${BORDER_COLOR}`,
-                                            cursor: "pointer",
-                                            touchAction: "none",
-                                            transition: "background 60ms, box-shadow 60ms",
-                                        }}
-                                        title={`${DAY_FULL[d.value]} ${label}`}
-                                    />
-                                );
-                            })}
-                        </React.Fragment>
-                    ))}
-                </div>
-
-                {/* Actions */}
-                <div style={{ marginTop: 12, display: "flex", gap: 10 }}>
-                    <button onClick={saveGrid} disabled={!dirty || saving}>
-                        {saving ? "Saving…" : "Save"}
-                    </button>
-                    <button
-                        onClick={() => {
-                            if (window.confirm("Are you sure you want to clear all the available schedule?")) {
-                                clearAll();
-                            }
-                        }}
-                        disabled={saving}
-                    >
-                        Clear All
-                    </button>
-                    <button onClick={loadSchedule} disabled={saving}>
-                        Reload from server
-                    </button>
-                </div>
-            </section>
-
-            {/* ==== WINDOWS TABLE ==== */}
-            <section
-                style={{
-                    border: "2px solid #ddd",
-                    borderRadius: 8,
-                    padding: 12,
-                    marginBottom: 12,
-                }}
-            >
-                <h2 style={{ fontSize: 18 }}>Preview of Availability (Unsaved until you click Save)</h2>
-                {windows.length === 0 ? (
-                    <p>No windows configured.</p>
-                ) : (
-                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                        <thead>
-                        <tr>
-                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>Day</th>
-                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>Start</th>
-                            <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>End</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {windows.map((w, i) => (
-                            <tr key={i}>
-                                <td style={{ padding: 6 }}>{DAY_FULL[w.day]}</td>
-                                <td style={{ padding: 6 }}>{toHHMM(w.startHour, w.startBlockMin)}</td>
-                                <td style={{ padding: 6 }}>{toDisplayEnd(w.endBlockHour, w.endBlockMin)}</td>
-                            </tr>
                         ))}
-                        </tbody>
-                    </table>
-                )}
-            </section>
 
-{/*            /!* Debug JSON *!/*/}
-{/*            <details style={{ marginTop: 16 }}>*/}
-{/*                <summary>Raw schedule (For Debugging)</summary>*/}
-{/*                <pre*/}
-{/*                    style={{*/}
-{/*                        whiteSpace: "pre-wrap",*/}
-{/*                        background: "#f8f8f8",*/}
-{/*                        padding: 12,*/}
-{/*                        border: "1px solid #eee",*/}
-{/*                    }}*/}
-{/*                >*/}
-{/*{rawSchedule || "(empty)"}*/}
-{/*        </pre>*/}
-{/*            </details>*/}
+                        {/* Rows: 48 half-hours */}
+                        {SLOTS.map(({ h, m, label }, rowIdx) => (
+                            <React.Fragment key={rowIdx}>
+                                {/* time label */}
+                                <div
+                                    onPointerDown={(e) => e.preventDefault()}
+                                    style={{
+                                        position: "sticky",
+                                        left: 0,
+                                        zIndex: 1,
+                                        fontSize: 12,
+                                        color: "#475569",
+                                        padding: "0 8px",
+                                        lineHeight: `${ROW_HEIGHT}px`,
+                                        height: ROW_HEIGHT,
+                                        borderRight: `1px solid ${BORDER_COLOR}`,
+                                        borderBottom: m === 30
+                                            ? `1px dashed ${BORDER_COLOR}`
+                                            : `1px solid ${HOUR_LINE}`,
+                                        background: "#f8fafc",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "flex-end",
+                                    }}
+                                >
+                                    {label}
+                                </div>
 
-            {/*<div style={{ marginTop: 16, color: "#666" }}>*/}
-            {/*    <p>1. Minutes allowed: 0 or 30.</p>*/}
-            {/*    <p>2. End block is inclusive (equality = one 30‑min slot).</p>*/}
-            {/*</div>*/}
+                                {/* seven day cells */}
+                                {DAYS.map((d) => {
+                                    const on = schedule[String(d.value)][String(h)][m];
+                                    return (
+                                        <div
+                                            key={`${d.value}-${h}-${m}`}
+                                            onPointerDown={(e) => onCellPointerDown(e, d.value, h, m)}
+                                            onPointerEnter={(e) => onCellPointerEnter(e, d.value, h, m)}
+                                            style={{
+                                                height: ROW_HEIGHT,
+                                                borderRight: `1px solid ${BORDER_COLOR}`,
+                                                borderBottom: m === 30 ? `1px dashed ${BORDER_COLOR}` : `1px solid ${HOUR_LINE}`,
+                                                background: on ? ON_BG : OFF_BG,
+                                                boxShadow: on ? `inset 0 0 0 2px ${ON_STROKE}` : `inset 0 0 0 1px ${BORDER_COLOR}`,
+                                                cursor: "pointer",
+                                                touchAction: "none",
+                                                transition: "background 60ms, box-shadow 60ms",
+                                            }}
+                                            title={`${DAY_FULL[d.value]} ${label}`}
+                                        />
+                                    );
+                                })}
+                            </React.Fragment>
+                        ))}
+                    </div>
+
+                    {/* Actions */}
+                    <div style={{ marginTop: 12, display: "flex", gap: 10 }}>
+                        <button onClick={saveGrid} disabled={!dirty || saving}>
+                            {saving ? "Saving…" : "Save"}
+                        </button>
+                        <button
+                            onClick={() => {
+                                if (window.confirm("Are you sure you want to clear all the available schedule?")) {
+                                    clearAll();
+                                }
+                            }}
+                            disabled={saving}
+                        >
+                            Clear All
+                        </button>
+                        <button onClick={loadSchedule} disabled={saving}>
+                            Reload from server
+                        </button>
+                    </div>
+                </section>
+
+                {/* ==== WINDOWS TABLE ==== */}
+                <section
+                    style={{
+                        border: "2px solid #ddd",
+                        borderRadius: 8,
+                        padding: 12,
+                        marginBottom: 12,
+                    }}
+                >
+                    <h2 style={{ fontSize: 18 }}>Preview of Availability (Unsaved until you click Save)</h2>
+                    {windows.length === 0 ? (
+                        <p>No windows configured.</p>
+                    ) : (
+                        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                            <thead>
+                            <tr>
+                                <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>Day</th>
+                                <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>Start</th>
+                                <th style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: 6 }}>End</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {windows.map((w, i) => (
+                                <tr key={i}>
+                                    <td style={{ padding: 6 }}>{DAY_FULL[w.day]}</td>
+                                    <td style={{ padding: 6 }}>{toHHMM(w.startHour, w.startBlockMin)}</td>
+                                    <td style={{ padding: 6 }}>{toDisplayEnd(w.endBlockHour, w.endBlockMin)}</td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
+                    )}
+                </section>
+
+    {/*            /!* Debug JSON *!/*/}
+    {/*            <details style={{ marginTop: 16 }}>*/}
+    {/*                <summary>Raw schedule (For Debugging)</summary>*/}
+    {/*                <pre*/}
+    {/*                    style={{*/}
+    {/*                        whiteSpace: "pre-wrap",*/}
+    {/*                        background: "#f8f8f8",*/}
+    {/*                        padding: 12,*/}
+    {/*                        border: "1px solid #eee",*/}
+    {/*                    }}*/}
+    {/*                >*/}
+    {/*{rawSchedule || "(empty)"}*/}
+    {/*        </pre>*/}
+    {/*            </details>*/}
+
+                {/*<div style={{ marginTop: 16, color: "#666" }}>*/}
+                {/*    <p>1. Minutes allowed: 0 or 30.</p>*/}
+                {/*    <p>2. End block is inclusive (equality = one 30‑min slot).</p>*/}
+                {/*</div>*/}
+            </div>
         </div>
     );
 }
