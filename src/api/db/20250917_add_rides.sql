@@ -57,11 +57,4 @@ CREATE TABLE IF NOT EXISTS app.wallets (
     balance_cents  INTEGER NOT NULL DEFAULT 1000000000 CHECK (balance_cents >= 0)
 );
 
--- Ensure a wallet row exists for every user created so far
-INSERT INTO app.wallets(user_id, balance_cents)
-SELECT u.user_id, 0
-FROM app.users u
-LEFT JOIN app.wallets w ON w.user_id = u.user_id
-WHERE w.user_id IS NULL;
-
 COMMIT;
