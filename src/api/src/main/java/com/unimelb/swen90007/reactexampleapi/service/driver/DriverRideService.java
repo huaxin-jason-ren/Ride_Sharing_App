@@ -1,36 +1,27 @@
 package com.unimelb.swen90007.reactexampleapi.service.driver;
 
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
-import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
-import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
+import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
+import com.unimelb.swen90007.reactexampleapi.service.WalletService;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.model.Schedule;
 import com.unimelb.swen90007.reactexampleapi.service.ConflictException;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 
 public class DriverRideService {
     private final RideDao rides;
-    private final ScheduleDao schedules;
-    private final WalletDao wallets;
+    private final ScheduleService schedules;
+    private final WalletService wallets;
 
-    public DriverRideService(RideDao rides, ScheduleDao schedules, WalletDao wallets) { this.rides = rides; this.schedules = schedules; this.wallets = wallets; }
+    public DriverRideService(RideDao rides, ScheduleService schedules, WalletService wallets) { this.rides = rides; this.schedules = schedules; this.wallets = wallets; }
 
     public List<Ride> listAvailable(int driverId) {
         try {
             List<Ride> all = rides.findAvailable();
-            Optional<Schedule> s = schedules.findByDriverId(driverId);
-            if (s.isEmpty()) return all; // optional schedule: no restriction
-            Schedule schedule = s.get();
-            return all.stream()
-                    .filter(r -> isWithinAvailability(schedule, r.getScheduledAt()))
-                    .toList();
+            return all.stream().filter(r -> schedules.isWithinAvailabilityOrUnrestricted(driverId, r.getScheduledAt())).toList();
         }
         catch (DaoException e) { throw new RuntimeException("listAvailable failed", e); }
     }
@@ -38,8 +29,8 @@ public class DriverRideService {
     public Ride accept(int rideId, int driverId) {
         // Check schedule window if configured
         Ride r = getById(rideId);
-        Optional<Schedule> s = schedules.findByDriverId(driverId);
-        if (s.isPresent() && !isWithinAvailability(s.get(), r.getScheduledAt())) {
+        boolean within = schedules.isWithinAvailabilityOrUnrestricted(driverId, r.getScheduledAt());
+        if (!within) {
             throw new ConflictException("Ride not within driver's availability");
         }
         r.acceptByDriver(driverId);
@@ -75,9 +66,21 @@ public class DriverRideService {
             throw new RuntimeException("complete failed", e);
         }
         Ride after = getById(rideId);
-        // credit driver wallet with fare on completion
-        try { wallets.ensure(driverId); wallets.credit(driverId, after.getPriceCents()); }
-        catch (DaoException e) { throw new RuntimeException("wallet credit failed", e); }
+        
+        // Payment on completion: debit rider, credit driver
+        int riderId = after.getRiderUserId();
+        int fare = after.getPriceCents();
+        
+        wallets.ensureWallet(riderId);
+        wallets.ensureWallet(driverId);
+        
+        boolean debited = wallets.debitIfEnough(riderId, fare);
+        if (!debited) {
+            // TODO: Handle insufficient funds - maybe mark ride as payment failed
+            throw new RuntimeException("Rider has insufficient funds for completed ride");
+        }
+        wallets.credit(driverId, fare);
+        
         return after;
     }
 
@@ -86,15 +89,5 @@ public class DriverRideService {
         catch (DaoException e) { throw new RuntimeException("getById failed", e); }
     }
 
-    private boolean isWithinAvailability(Schedule schedule, Instant when) {
-        ZonedDateTime z = when.atZone(ZoneId.systemDefault());
-        int day = z.getDayOfWeek().getValue(); // 1=Mon .. 7=Sun
-        int hour = z.getHour();
-        int minute = z.getMinute() < 30 ? 0 : 30; // snap to slot
-        try {
-            return schedule.isAvailable(day, hour, minute);
-        } catch (Exception e) {
-            return false;
-        }
-    }
+    // schedule logic centralized in ScheduleService
 }

@@ -162,7 +162,8 @@ public class DriverRideResource extends BaseResource {
             unauthorized(resp, "X-Debug-DriverId required");
             return;
         }
-        int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+        Integer rideId = pathId(req, resp);
+        if (rideId == null) return;
         try {
             var updated = driver.accept(rideId, driverId);
             writeJson(resp, 200, updated);
@@ -176,17 +177,50 @@ public class DriverRideResource extends BaseResource {
 
     private void handleEnroute(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) { unauthorized(resp, "X-Debug-DriverId required"); return; }
-        int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
-        try { var updated = driver.enroute(rideId, driverId); writeJson(resp, 200, updated); }
-        catch (Exception e) { serverError(resp, "Enroute failed: " + e.getMessage()); }
+        if (driverId == null) { 
+            unauthorized(resp, "X-Debug-DriverId required"); 
+            return; 
+        }
+        Integer rideId = pathId(req, resp);
+        if (rideId == null) return;
+        try { 
+            var updated = driver.enroute(rideId, driverId); 
+            writeJson(resp, 200, updated); 
+        }
+        catch (Exception e) { 
+            serverError(resp, "Enroute failed: " + e.getMessage()); }
     }
 
     private void handleComplete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) { unauthorized(resp, "X-Debug-DriverId required"); return; }
-        int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
-        try { var updated = driver.complete(rideId, driverId); writeJson(resp, 200, updated); }
-        catch (Exception e) { serverError(resp, "Complete failed: " + e.getMessage()); }
+        if (driverId == null) { 
+            unauthorized(resp, "X-Debug-DriverId required"); 
+            return; 
+        }
+        Integer rideId = pathId(req, resp);
+        if (rideId == null) return;
+        try { 
+            var updated = driver.complete(rideId, driverId); 
+            writeJson(resp, 200, updated); 
+        }
+        catch (Exception e) { 
+            serverError(resp, "Complete failed: " + e.getMessage()); 
+        }
+    }
+
+    private Integer pathId(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        String pi = req.getPathInfo();
+        if (pi == null) { badRequest(resp, "Ride id required in path"); return null; }
+        String[] parts = pi.split("/");
+        if (parts.length < 2 || parts[1] == null || parts[1].isBlank()) {
+            badRequest(resp, "Ride id required in path");
+            return null;
+        }
+        try {
+            return Integer.parseInt(parts[1]);
+        } catch (NumberFormatException nfe) {
+            badRequest(resp, "Ride id must be an integer");
+            return null;
+        }
     }
 }

@@ -11,6 +11,8 @@ import com.unimelb.swen90007.reactexampleapi.dao.PostgresWalletDao;
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
+import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
+import com.unimelb.swen90007.reactexampleapi.service.WalletService;
 import com.unimelb.swen90007.reactexampleapi.service.driver.DriverRideService;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -36,7 +38,9 @@ public class DriverRideContextListener implements ServletContextListener {
         RideDao rideDao = new PostgresRideDao(cp);
         ScheduleDao scheduleDao = new PostgresScheduleDao(cp);
         WalletDao walletDao = new PostgresWalletDao(cp);
-        sce.getServletContext().setAttribute(DRIVER_RIDE_SERVICE, new DriverRideService(rideDao, scheduleDao, walletDao));
+        ScheduleService scheduleService = new ScheduleService(scheduleDao);
+        WalletService walletService = new WalletService(walletDao);
+        sce.getServletContext().setAttribute(DRIVER_RIDE_SERVICE, new DriverRideService(rideDao, scheduleService, walletService));
 
         // Provide shared ObjectMapper if absent
         if (sce.getServletContext().getAttribute("mapper") == null) {

@@ -9,6 +9,7 @@ import com.unimelb.swen90007.reactexampleapi.dao.PostgresRideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.PostgresWalletDao;
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
+import com.unimelb.swen90007.reactexampleapi.service.WalletService;
 import com.unimelb.swen90007.reactexampleapi.service.rider.RiderRideService;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -33,7 +34,8 @@ public class RiderRideContextListener implements ServletContextListener {
         }
         RideDao rideDao = new PostgresRideDao(cp);
         WalletDao walletDao = new PostgresWalletDao(cp);
-        sce.getServletContext().setAttribute(RIDER_RIDE_SERVICE, new RiderRideService(rideDao, walletDao));
+        WalletService walletService = new WalletService(walletDao);
+        sce.getServletContext().setAttribute(RIDER_RIDE_SERVICE, new RiderRideService(rideDao, walletService));
 
         // Provide shared ObjectMapper if absent
         if (sce.getServletContext().getAttribute("mapper") == null) {
