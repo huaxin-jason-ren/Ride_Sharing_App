@@ -18,33 +18,16 @@ public class UserService {
     }
 
 
-    public User register(String name, String email, String rawPassword, Role role)throws DaoException  {
-
-        //implement a simple hash  here
-        String hash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
-        User toCreate = User.of(0, name, email, hash, role);
-        return userDao.create(toCreate);
-
-
+    public User register(String name, String email, String rawPassword, User.Role role) throws DaoException {
+        User newUser = User.register(name, email, rawPassword, role);
+        return userDao.create(newUser);
     }
-
-    //to do
-
-    public Optional<User> login(String email, String rawPassword) {
-        return Optional.empty();
+    public Optional<User> findByEmail(String email) throws DaoException {
+        if (email == null) return Optional.empty();
+        String canonical = email.trim().toLowerCase(Locale.ROOT);
+        return userDao.findByEmail(canonical);
     }
 
 
-    public Optional<User> findById(int userId) {
-        try {
-            return userDao.findById(userId);
-        } catch (DaoException e) {
-            throw new RuntimeException("UserService.findById failed", e);
-        }
-    }
 
-
-    public void logout(int userId) {
-
-    }
 }

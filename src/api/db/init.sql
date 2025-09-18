@@ -18,6 +18,15 @@ CREATE TABLE IF NOT EXISTS app.schedules (
   timeslots_json  JSONB NOT NULL
 );
 
+CREATE TABLE app.refresh_token (
+   id uuid NOT NULL UNIQUE,
+   token_id VARCHAR(36) NOT NULL,
+   email VARCHAR(255) NOT NULL,
+   PRIMARY KEY (id)
+);
+
+CREATE INDEX refresh_token_username
+    ON app.refresh_token (email);
 
 
 COMMIT;
