@@ -1,6 +1,7 @@
 package com.unimelb.swen90007.reactexampleapi.service.rider;
 
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
+import com.unimelb.swen90007.reactexampleapi.service.WalletService;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Quote;
@@ -11,8 +12,9 @@ import java.util.Optional;
 
 public class RiderRideService {
     private final RideDao rides;
+    private final WalletService wallets;
 
-    public RiderRideService(RideDao rides) { this.rides = rides; }
+    public RiderRideService(RideDao rides, WalletService wallets) { this.rides = rides; this.wallets = wallets; }
 
     /** Quote using backend time (now). */
     public Quote quoteImmediate(String pickupPostcode, String dropPostcode) {
@@ -27,6 +29,11 @@ public class RiderRideService {
         if (expectedPriceCents != null && expectedPriceCents.intValue() != q.priceCents) {
             throw new ConflictException("Quote mismatch");
         }
+        // Wallet: ensure rider wallet exists and check balance (but don't debit yet)
+        wallets.ensureWallet(riderId);
+        int balance = wallets.getBalance(riderId);
+        if (balance < q.priceCents) throw new ConflictException("Insufficient funds");
+        
         Ride toCreate = Ride.toCreate(riderId, pickupPostcode, dropPostcode, when, q.priceCents);
         try {
             return rides.insert(toCreate);

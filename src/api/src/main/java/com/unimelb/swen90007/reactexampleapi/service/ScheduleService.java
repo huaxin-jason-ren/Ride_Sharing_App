@@ -5,6 +5,10 @@ import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
 import com.unimelb.swen90007.reactexampleapi.model.InvalidTimeRangeException;
 import com.unimelb.swen90007.reactexampleapi.model.Schedule;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+
 
 /**
  * Domain Service for managing Schedules.
@@ -53,6 +57,19 @@ public class ScheduleService {
         // createBlank() construct map → JSON → new Schedule(...)
         var blank = Schedule.createBlank(driverId);
         return dao.updateSchedule(blank);
+    }
+
+    /** Optional availability check. If no schedule exists, returns true (no restriction). */
+    public boolean isWithinAvailabilityOrUnrestricted(int driverId, Instant when) {
+        var opt = dao.findByDriverId(driverId);
+        if (opt.isEmpty()) return true;
+        Schedule s = opt.get();
+        ZonedDateTime z = when.atZone(ZoneId.systemDefault());
+        int day = z.getDayOfWeek().getValue();
+        int hour = z.getHour();
+        int minute = z.getMinute() < 30 ? 0 : 30;
+        try { return s.isAvailable(day, hour, minute); }
+        catch (Exception e) { return false; }
     }
 }
 
