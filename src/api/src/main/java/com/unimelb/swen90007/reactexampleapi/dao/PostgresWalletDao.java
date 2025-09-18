@@ -75,6 +75,22 @@ public class PostgresWalletDao implements WalletDao {
             cp.releaseConnection(c);
         }
     }
+
+    @Override
+    public void save(Wallet wallet) throws DaoException {
+        final String sql = "UPDATE %s.wallets SET balance_cents = ? WHERE user_id = ?".formatted(schema);
+        Connection c = cp.nextConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, wallet.getBalanceCents());
+            ps.setInt(2, wallet.getUserId());
+            int updated = ps.executeUpdate();
+            if (updated == 0) throw new DaoException("save failed: wallet not found for user " + wallet.getUserId());
+        } catch (SQLException e) {
+            throw new DaoException("WalletDao.save failed", e);
+        } finally {
+            cp.releaseConnection(c);
+        }
+    }
 }
 
 

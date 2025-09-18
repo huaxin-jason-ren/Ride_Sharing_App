@@ -15,5 +15,6 @@ public interface RideDao {
     void assignDriver(int rideId, int driverUserId) throws DaoException; // set driver + ACCEPTED
     void markEnroute(int rideId, int driverUserId) throws DaoException;
     void markCompleted(int rideId, int driverUserId) throws DaoException;
+    void save(Ride ride) throws DaoException; // Save/update existing ride
 }
 

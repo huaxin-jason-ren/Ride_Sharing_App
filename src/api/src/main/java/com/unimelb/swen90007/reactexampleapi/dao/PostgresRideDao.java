@@ -210,6 +210,36 @@ public class PostgresRideDao implements RideDao {
         } finally { cp.releaseConnection(c); }
     }
 
+    @Override
+    public void save(Ride ride) throws DaoException {
+        final String sql = """
+            UPDATE %s.rides
+               SET driver_user_id = ?,
+                   status = ?::app.ride_status
+             WHERE ride_id = ?
+        """.formatted(schema);
+        
+        Connection c = cp.nextConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            if (ride.getDriverUserId() == null) {
+                ps.setNull(1, Types.INTEGER);
+            } else {
+                ps.setInt(1, ride.getDriverUserId());
+            }
+            ps.setString(2, ride.getStatus().name());
+            ps.setInt(3, ride.getId());
+            
+            int updated = ps.executeUpdate();
+            if (updated == 0) {
+                throw new DaoException("save failed: ride not found with id " + ride.getId());
+            }
+        } catch (SQLException e) {
+            throw new DaoException("RideDao.save failed (SQLSTATE=" + e.getSQLState() + "): " + e.getMessage(), e);
+        } finally {
+            cp.releaseConnection(c);
+        }
+    }
+
     private Ride map(ResultSet rs) throws SQLException {
         Integer driverId = (Integer) rs.getObject("driver_user_id"); // null-safe get
         return new Ride(

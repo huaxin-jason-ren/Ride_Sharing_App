@@ -68,13 +68,15 @@ public class Ride {
         this.status = Status.ACCEPTED;
     }
 
-    public void enroute() {
+    public void enroute(int rideID, int driverId) {
+        if (!Integer.valueOf(driverId).equals(this.driverUserId)) throw new IllegalArgumentException("Driver mismatch");
         requireTransition(Status.ENROUTE);
         ensureDriverAssigned();
         this.status = Status.ENROUTE;
     }
 
-    public void complete() {
+    public void complete(int rideID, int driverId) {
+        if (!Integer.valueOf(driverId).equals(this.driverUserId)) throw new IllegalArgumentException("Driver mismatch");
         requireTransition(Status.COMPLETED);
         ensureDriverAssigned();
         this.status = Status.COMPLETED;

@@ -10,6 +10,7 @@ public interface WalletDao {
     void ensure(int userId) throws DaoException; // create if absent (balance 0)
     boolean debitIfEnough(int userId, int amountCents) throws DaoException; // atomic: returns true if debited
     void credit(int userId, int amountCents) throws DaoException; // add funds
+    void save(Wallet wallet) throws DaoException; // persist updated domain object
 }
 
 

@@ -50,26 +50,28 @@ public class DriverRideService {
     }
 
     public Ride enroute(int rideId, int driverId) {
-        Ride r = getById(rideId);
-        if (!Integer.valueOf(driverId).equals(r.getDriverUserId())) throw new IllegalArgumentException("Driver mismatch");
-        try { rides.markEnroute(rideId, driverId); }
-        catch (DaoException e) { throw new RuntimeException("enroute failed", e); }
-        return getById(rideId);
+        Ride ride = getById(rideId);
+        ride.enroute(rideId, driverId); // Domain validation + state change
+        try { 
+            rides.save(ride); // Save the modified domain object
+        } catch (DaoException e) { 
+            throw new RuntimeException("enroute failed", e); 
+        } 
+        return ride;
     }
 
     public Ride complete(int rideId, int driverId) {
-        Ride before = getById(rideId);
-        if (!Integer.valueOf(driverId).equals(before.getDriverUserId())) throw new IllegalArgumentException("Driver mismatch");
+        Ride ride = getById(rideId);
+        ride.complete(rideId, driverId); // Domain validation + state change
         try {
-            rides.markCompleted(rideId, driverId);
+            rides.save(ride); // Save the modified domain object
         } catch (DaoException e) {
             throw new RuntimeException("complete failed", e);
         }
-        Ride after = getById(rideId);
         
         // Payment on completion: debit rider, credit driver
-        int riderId = after.getRiderUserId();
-        int fare = after.getPriceCents();
+        int riderId = ride.getRiderUserId();
+        int fare = ride.getPriceCents();
         
         wallets.ensureWallet(riderId);
         wallets.ensureWallet(driverId);
@@ -81,7 +83,7 @@ public class DriverRideService {
         }
         wallets.credit(driverId, fare);
         
-        return after;
+        return ride;
     }
 
     private Ride getById(int rideId) {
