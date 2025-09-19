@@ -1,0 +1,13 @@
+import React from 'react';
+import TopBar from '../../components/TopBar';
+
+export default function DriverTopBar() {
+    const navItems = [
+        { label: 'Rides', href: '/driver/rides' },
+        { label: 'Schedule', href: '/driver/schedule' }
+    ];
+
+    return <TopBar navItems={navItems} />;
+}
+
+

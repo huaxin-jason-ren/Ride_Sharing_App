@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import TopBar from "./Topbar";
+import DriverTopBar from "./DriverTopbar";
+import { fetchWithRefresh } from "../../Auth";
 
 /**
  * Config
@@ -192,7 +193,7 @@ export default function SchedulePage() {
     async function loadSchedule() {
         setLoading(true);
         try {
-            const res = await fetch(`${API_BASE}/schedule?driverId=${DRIVER_ID}`);
+            const res = await fetchWithRefresh(`${API_BASE}/schedule?driverId=${DRIVER_ID}`);
             if (!res.ok) throw new Error(await res.text());
             const data: ScheduleDTO = await res.json();
             setRawSchedule(JSON.stringify(data, null, 2));
@@ -264,11 +265,11 @@ export default function SchedulePage() {
         setSaving(true);
         try {
             const windows = scheduleToWindows(schedule);
-            const clearRes = await fetch(`${API_BASE}/schedule/clear?driverId=${DRIVER_ID}`, { method: "DELETE" });
+            const clearRes = await fetchWithRefresh(`${API_BASE}/schedule/clear?driverId=${DRIVER_ID}`, { method: "DELETE" });
             if (!clearRes.ok) throw new Error(await clearRes.text());
 
             for (const w of windows) {
-                const res = await fetch(`${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`, {
+                const res = await fetchWithRefresh(`${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(toServerPayload(w)),
@@ -309,7 +310,7 @@ export default function SchedulePage() {
 
     return (
         <div>
-            <TopBar />
+            <DriverTopBar />
             <div
                 style={{
                     maxWidth: 960,

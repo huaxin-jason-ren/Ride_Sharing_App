@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE } from '../../Constants';
 import { formatCentsToDollars, formatDateTime } from '../../Util';
-import TopBar from './TopBar';
+import RiderTopBar from './RiderTopBar';
+import { fetchWithRefresh } from '../../Auth';
 
 // TypeScript interfaces
 interface RideDetails {
@@ -52,17 +53,15 @@ export default function RequestRidePage() {
         try {
             setLoading(true);
             setError(null);
-            const response = await fetch(`${API_BASE}/rider/rides/current`, {
+            const response = await fetchWithRefresh(`${API_BASE}/rider/rides/current`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Debug-RiderId': '1'
                 },
             });
         
             if (response.ok) {
                 const rideData = await response.json();
-                console.log(rideData);
                 setCurrentRide(rideData);
             } else if (response.status === 404) {
                 // No current ride exists
@@ -94,7 +93,7 @@ export default function RequestRidePage() {
         try {
             setError(null);
             setQuoteLoading(true);
-            const response = await fetch(`${API_BASE}/rider/rides/quote`, {
+            const response = await fetchWithRefresh(`${API_BASE}/rider/rides/quote`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
@@ -132,11 +131,10 @@ export default function RequestRidePage() {
                 dropPostcode: quoteData.dropPostcode,
                 expectedPriceCents: quoteData.priceCents
             };
-            const response = await fetch(`${API_BASE}/rider/rides`, {
+            const response = await fetchWithRefresh(`${API_BASE}/rider/rides`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-Debug-RiderId': '1'
                 },
                 body: new URLSearchParams({
                     pickupPostcode: createRideRequest.pickupPostcode,
@@ -360,7 +358,7 @@ export default function RequestRidePage() {
 
     return (
         <div>
-            <TopBar />
+            <RiderTopBar />
             <div style={{ padding: '20px', maxWidth: '600px', margin: '0 auto' }}>
                 <h2>Request a Ride</h2>
                 

@@ -1,27 +1,47 @@
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import SchedulePage from "./pages/Driver/SchedulePage";
 import RidesPage from "./pages/Driver/RidesPage";
 import RequestRidePage from "./pages/Rider/RequestRidePage";
+import RegisterPage from "./pages/RegisterPage";
+import LoginPage from "./pages/LoginPage";
+import HomePage from "./pages/HomePage";
+import { getSession, isAuthenticated } from "./Auth";
 
-function Home() {
-    return (
-        <div>
-            <h1>Home</h1>
-            <Link to="/rider/request-ride">Go to Rider view</Link>
-            <br />
-            <Link to="/driver/rides">Go to Driver view</Link>
-        </div>
-    );
+function ProtectedRoute({ children, requiredRole }: { children: React.ReactNode; requiredRole: string }) {
+    if (!isAuthenticated()) {
+        return <Navigate to="/" replace />;
+    }
+    
+    const session = getSession();
+    if (!session || session.role !== requiredRole) {
+        return <Navigate to="/" replace />;
+    }
+    
+    return <>{children}</>;
 }
 
 export default function App() {
     return (
         <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/rider/request-ride" element={<RequestRidePage />} />
-            <Route path="/driver/schedule" element={<SchedulePage />} />
-            <Route path="/driver/rides" element={<RidesPage />} />
-            
+            <Route path="/" element={<HomePage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/login" element={<LoginPage />} />
+
+            <Route path="/rider/request-ride" element={
+                <ProtectedRoute requiredRole="RIDER">
+                    <RequestRidePage />
+                </ProtectedRoute>
+            } />
+            <Route path="/driver/schedule" element={
+                <ProtectedRoute requiredRole="DRIVER">
+                    <SchedulePage />
+                </ProtectedRoute>
+            } />
+            <Route path="/driver/rides" element={
+                <ProtectedRoute requiredRole="DRIVER">
+                    <RidesPage />
+                </ProtectedRoute>
+            } />
         </Routes>
     );
 }

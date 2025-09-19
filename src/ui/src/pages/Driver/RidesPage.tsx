@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE } from '../../Constants';
-import TopBar from './Topbar';
+import DriverTopBar from './DriverTopbar';
 import { formatCentsToDollars, formatDateTime } from '../../Util';
+import { fetchWithRefresh } from '../../Auth';
 
 interface CurrentRide {
     id: string;
@@ -32,9 +33,8 @@ export default function RidesPage() {
     }, []);
 
     const fetchCurrentRide = async () => {
-        return await fetch(`${API_BASE}/driver/rides/current`, {
+        return await fetchWithRefresh(`${API_BASE}/driver/rides/current`, {
             method: 'GET',
-            headers: { 'X-Debug-DriverId': '1' }
         });
     };
 
@@ -50,11 +50,10 @@ export default function RidesPage() {
                 setAvailableRides([]);
             } else if (currentResp.status === 404) {
                 // No current ride; fetch available rides
-                const availResp = await fetch(`${API_BASE}/driver/rides/available`, {
+                const availResp = await fetchWithRefresh(`${API_BASE}/driver/rides/available`, {
                     method: 'GET',
                     headers: { 
                         'Content-Type': 'application/www-form-urlencoded', 
-                        'X-Debug-DriverId': '1' 
                     }
                 });
                 if (availResp.ok) {
@@ -79,11 +78,10 @@ export default function RidesPage() {
             setError(null);
             setAcceptingRideId(rideId);
 
-            const resp = await fetch(`${API_BASE}/driver/rides/${rideId}/accept`, {
+            const resp = await fetchWithRefresh(`${API_BASE}/driver/rides/${rideId}/accept`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/www-form-urlencoded', 
-                    'X-Debug-DriverId': '1' 
                 }
             });
             if (!resp.ok) {
@@ -190,7 +188,7 @@ export default function RidesPage() {
     if (loading) {
         return (
             <div>
-                <TopBar />
+                <DriverTopBar />
                 <div style={{ padding: '20px', textAlign: 'center' }}>
                     <h2>Loading...</h2>
                 </div>
@@ -200,7 +198,7 @@ export default function RidesPage() {
 
     return (
         <div>
-            <TopBar />
+            <DriverTopBar />
             <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
                 <h2>Rides</h2>
 
