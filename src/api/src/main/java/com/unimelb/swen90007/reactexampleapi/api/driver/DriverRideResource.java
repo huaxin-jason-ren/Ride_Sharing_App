@@ -152,13 +152,6 @@ public class DriverRideResource extends BaseResource {
         }
         Integer driverId = user.getId();
 
-        var cur = driver.getCurrent(driverId);
-        if (cur.isPresent()) {
-            writeJson(resp, 200, cur.get());
-        } else {
-            notFound(resp);
-        }
-
         List<Ride> items = driver.listAvailable(driverId);
         writeJson(resp, 200, Map.of("items", items));
     }
