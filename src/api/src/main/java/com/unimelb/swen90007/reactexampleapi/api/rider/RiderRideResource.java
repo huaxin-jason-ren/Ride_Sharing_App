@@ -1,7 +1,11 @@
 package com.unimelb.swen90007.reactexampleapi.api.rider;
 
 import com.unimelb.swen90007.reactexampleapi.api.BaseResource;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
+import com.unimelb.swen90007.reactexampleapi.api.auth.AuthContextListener;
+import com.unimelb.swen90007.reactexampleapi.model.User;
+import com.unimelb.swen90007.reactexampleapi.service.UserService;
 import com.unimelb.swen90007.reactexampleapi.service.ConflictException;
 import com.unimelb.swen90007.reactexampleapi.service.rider.RiderRideService;
 
@@ -16,13 +20,18 @@ import java.util.Map;
  *
  * Base path: /rider/rides/*
  *
- * Temporary test header used for local/dev auth:
- *   - X-Debug-RiderId: <int>
+ * Description:
+ *   Creates a ride request for the rider. The service validates funds,
+ *   rechecks fare, and may 409 if the client’s expected price is stale.
+ *
+ * Authentication:
+ *   Requires a valid JWT access token in the Authorization header.
+ *   The authenticated user must have role = RIDER.
  *
  * Status codes used:
  *   - 200 OK
  *   - 201 Created
- *   - 401 Unauthorized        // missing/invalid X-Debug-RiderId where required
+ *   - 401 Unauthorized        // missing/invalid token
  *   - 404 Not Found           // no current ride or id not found
  *   - 405 Method Not Allowed  // wrong HTTP method or path
  *   - 409 Conflict            // fare confirmation mismatch / business conflict
@@ -31,12 +40,15 @@ import java.util.Map;
 @WebServlet(name = "riderRides", urlPatterns = {"/rider/rides/*"})
 public class RiderRideResource extends BaseResource {
     private RiderRideService rider;
+    private UserService userService;
 
     @Override
     public void init(ServletConfig config) throws ServletException {
         super.init(config);
         this.rider = (RiderRideService) getServletContext().getAttribute("riderRideService");
+        this.userService = (UserService) getServletContext().getAttribute(AuthContextListener.USER_SERVICE);
         if (rider == null) throw new IllegalStateException("RiderRideService not initialized");
+
     }
 
     /**
@@ -69,8 +81,7 @@ public class RiderRideResource extends BaseResource {
      *   Creates a ride request for the rider. The service validates funds,
      *   rechecks fare, and may 409 if the client’s expected price is stale.
      *
-     * Headers:
-     *   - X-Debug-RiderId: <int> (required)
+
      *
      * Form params (all required):
      *   - pickupPostcode       : string (4-digit AU postcode)
@@ -85,7 +96,7 @@ public class RiderRideResource extends BaseResource {
      *   Ride // your domain object JSON (id, pickupPostcode, dropPostcode, scheduledAt, status, etc.)
      *
      * 400: { "error": "<validation message>" }
-     * 401: { "error": "Unauthorized", "detail": "X-Debug-RiderId required" }
+     * 401: { "error": "Unauthorized", "detail": "missing/invalid token" }
      * 409: { "error": "<quote mismatch or other conflict>" }
      * 500: { "error": "Create ride failed" }
      */
@@ -104,13 +115,12 @@ public class RiderRideResource extends BaseResource {
      *   Fetches the rider’s “current” ride if any (e.g., last created that is not COMPLETED/CANCELLED),
      *   as defined by RiderRideService#getCurrent.
      *
-     * Headers:
-     *   - X-Debug-RiderId: <int> (required)
+
      *
      * 200 Response JSON:
      *   Ride
      *
-     * 401: { "error": "Unauthorized", "detail": "X-Debug-RiderId required" }
+     * 401: { "error": "Unauthorized", "detail": "missing/invalid token" }
      * 404: { "error": "Not found" } // no current ride
      */
 
@@ -151,8 +161,18 @@ public class RiderRideResource extends BaseResource {
         }
 
     private void handleCreate(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Integer riderId = debugId(req, "X-Debug-RiderId");
-        if (riderId == null) { unauthorized(resp, "X-Debug-RiderId required"); return; }
+        String email = currentEmail();
+        if (email == null) { unauthorized(resp, "Missing or invalid access token"); return; }
+
+        final User user;
+        try {
+            user = userService.findByEmail(email)
+                    .orElseThrow(() -> new IllegalStateException("User not found"));
+        } catch (DaoException e) {
+            serverError(resp, "Failed to load current user");
+            return;
+        }
+        Integer riderId = user.getId();
 
         String pickup = trimOrNull(req.getParameter("pickupPostcode"));
         String drop   = trimOrNull(req.getParameter("dropPostcode"));
@@ -183,8 +203,19 @@ public class RiderRideResource extends BaseResource {
     }
 
     private void handleCurrent(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var riderId = debugId(req, "X-Debug-RiderId");
-        if (riderId == null) { unauthorized(resp, "X-Debug-RiderId required"); return; }
+        String email = currentEmail();
+        if (email == null) { unauthorized(resp, "Missing or invalid access token"); return; }
+
+        final User user;
+        try {
+            user = userService.findByEmail(email)
+                    .orElseThrow(() -> new IllegalStateException("User not found"));
+        } catch (DaoException e) {
+            serverError(resp, "Failed to load current user");
+            return;
+        }
+        Integer riderId = user.getId();
+        if (riderId == null) return;
         rider.getCurrent(riderId).ifPresentOrElse(
                 r -> {
                     try {
@@ -212,4 +243,5 @@ public class RiderRideResource extends BaseResource {
             notFound(resp);
         }
     }
+
 }

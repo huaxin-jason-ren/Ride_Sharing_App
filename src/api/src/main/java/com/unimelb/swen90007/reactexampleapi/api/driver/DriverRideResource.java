@@ -1,8 +1,13 @@
 package com.unimelb.swen90007.reactexampleapi.api.driver;
 
 import com.unimelb.swen90007.reactexampleapi.api.BaseResource;
+import com.unimelb.swen90007.reactexampleapi.api.auth.AuthContextListener;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
+import com.unimelb.swen90007.reactexampleapi.model.User;
 import com.unimelb.swen90007.reactexampleapi.service.ConflictException;
+import com.unimelb.swen90007.reactexampleapi.service.UserService;
+
 import com.unimelb.swen90007.reactexampleapi.service.driver.DriverRideService;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
@@ -18,12 +23,13 @@ import java.util.Map;
  *
  * Base path: /driver/rides/*
  *
- * Auth/Test header (required for every endpoint here):
- *   - X-Debug-DriverId: <int>  // temporary test header to identify the driver
+ * Auth:
+ * Uses JWT via TokenAuthenticationFilter. The current user is resolved from
+ * Spring Security's SecurityContext; no X-Debug headers are used anymore.
  *
  * Status codes used:
  *   - 200 OK           : request succeeded
- *   - 401 Unauthorized : missing/invalid X-Debug-DriverId
+ *   - 401 Unauthorized : no/invalid token or user is not a DRIVER
  *   - 404 Not Found    : no current ride / ride not found for driver context
  *   - 405 Method Not Allowed : wrong HTTP method or path
  *   - 409 Conflict     : invalid state transition (e.g., accept on non-REQUESTED ride)
@@ -33,11 +39,13 @@ import java.util.Map;
 @WebServlet(name = "driverRides", urlPatterns = {"/driver/rides/*"})
 public class DriverRideResource extends BaseResource {
     private DriverRideService driver;
+    private UserService userService;
 
     @Override
     public void init(ServletConfig config) throws ServletException {
         super.init(config); // ensures BaseResource.mapper is ready
         this.driver = (DriverRideService) getServletContext().getAttribute("driverRideService");
+        this.userService = (UserService) getServletContext().getAttribute(AuthContextListener.USER_SERVICE);
         if (driver == null) throw new IllegalStateException("DriverRideService not initialized");
     }
 
@@ -47,6 +55,9 @@ public class DriverRideResource extends BaseResource {
      * Description:
      *   Returns the list of REQUESTED (unassigned) rides visible to the driver,
      *   subject to driver availability rules (enforced by the service).
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
      *
      * Headers:
      *   - X-Debug-DriverId: <int> (required)
@@ -59,7 +70,8 @@ public class DriverRideResource extends BaseResource {
      *   }
      *   where Ride is your domain JSON (e.g., { "id": 1, "pickupPostcode": "3000", ... })
      *
-     * 401: { "error": "Unauthorized", "detail": "X-Debug-DriverId required" }
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
      * 500: { "error": "List available failed" }
      *
      * GET /driver/rides/current
@@ -67,14 +79,15 @@ public class DriverRideResource extends BaseResource {
      * Description:
      *   Returns the driver's current in-progress ride (e.g., ACCEPTED/ENROUTE),
      *   if any.
-     *
-     * Headers:
-     *   - X-Debug-DriverId: <int> (required)
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
      *
      * 200 Response JSON:
      *   Ride
      *
-     * 401: { "error": "Unauthorized", "detail": "X-Debug-DriverId required" }
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
      * 404: { "error": "Not found" }  // no current ride
      */
     @Override
@@ -98,8 +111,9 @@ public class DriverRideResource extends BaseResource {
      *   Driver attempts to accept a REQUESTED ride.
      *   On success, assigns the driver and returns the updated Ride.
      *
-     * Headers:
-     *   - X-Debug-DriverId: <int> (required)
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
      *
      * Path Params:
      *   - {id}: integer ride id
@@ -109,7 +123,8 @@ public class DriverRideResource extends BaseResource {
      * 200 Response JSON:
      *   Ride  // updated ride now in ACCEPTED with driverUserId set
      *
-     * 401: { "error": "Unauthorized", "detail": "X-Debug-DriverId required" }
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403 :{ "error": "Forbidden", "detail": "Requires DRIVER role" }
      * 409: { "error": "Ride not in REQUESTED or already assigned" }
      * 500: { "error": "Accept ride failed: <message>" }
      */
@@ -132,21 +147,23 @@ public class DriverRideResource extends BaseResource {
     }
 
     private void handleListAvailable(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) {
-            unauthorized(resp, "X-Debug-DriverId required");
-            return;
-        }
-        List<Ride> items = driver.listAvailable(driverId);
+        List<Ride> items = driver.listAvailable();
         writeJson(resp, 200, Map.of("items", items));
     }
 
     private void handleCurrent(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) {
-            unauthorized(resp, "X-Debug-DriverId required");
+        String email = currentEmail();
+        if (email == null) { unauthorized(resp, "Missing or invalid access token"); return; }
+
+        final User user;
+        try {
+            user = userService.findByEmail(email)
+                    .orElseThrow(() -> new IllegalStateException("User not found"));
+        } catch (DaoException e) {
+            serverError(resp, "Failed to load current user");
             return;
         }
+        Integer driverId = user.getId();
 
         var cur = driver.getCurrent(driverId);
         if (cur.isPresent()) {
@@ -157,13 +174,21 @@ public class DriverRideResource extends BaseResource {
     }
 
     private void handleAccept(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) {
-            unauthorized(resp, "X-Debug-DriverId required");
+        String email = currentEmail();
+        if (email == null) { unauthorized(resp, "Missing or invalid access token"); return; }
+
+        final User user;
+        try {
+            user = userService.findByEmail(email)
+                    .orElseThrow(() -> new IllegalStateException("User not found"));
+        } catch (DaoException e) {
+            serverError(resp, "Failed to load current user");
             return;
         }
-        Integer rideId = pathId(req, resp);
-        if (rideId == null) return;
+
+        Integer driverId = user.getId();
+        int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+
         try {
             var updated = driver.accept(rideId, driverId);
             writeJson(resp, 200, updated);
@@ -172,55 +197,6 @@ public class DriverRideResource extends BaseResource {
         } catch (Exception e) {
             e.printStackTrace();
             serverError(resp, "Accept ride failed: " + e.getMessage());
-        }
-    }
-
-    private void handleEnroute(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) { 
-            unauthorized(resp, "X-Debug-DriverId required"); 
-            return; 
-        }
-        Integer rideId = pathId(req, resp);
-        if (rideId == null) return;
-        try { 
-            var updated = driver.enroute(rideId, driverId); 
-            writeJson(resp, 200, updated); 
-        }
-        catch (Exception e) { 
-            serverError(resp, "Enroute failed: " + e.getMessage()); }
-    }
-
-    private void handleComplete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var driverId = debugId(req, "X-Debug-DriverId");
-        if (driverId == null) { 
-            unauthorized(resp, "X-Debug-DriverId required"); 
-            return; 
-        }
-        Integer rideId = pathId(req, resp);
-        if (rideId == null) return;
-        try { 
-            var updated = driver.complete(rideId, driverId); 
-            writeJson(resp, 200, updated); 
-        }
-        catch (Exception e) { 
-            serverError(resp, "Complete failed: " + e.getMessage()); 
-        }
-    }
-
-    private Integer pathId(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String pi = req.getPathInfo();
-        if (pi == null) { badRequest(resp, "Ride id required in path"); return null; }
-        String[] parts = pi.split("/");
-        if (parts.length < 2 || parts[1] == null || parts[1].isBlank()) {
-            badRequest(resp, "Ride id required in path");
-            return null;
-        }
-        try {
-            return Integer.parseInt(parts[1]);
-        } catch (NumberFormatException nfe) {
-            badRequest(resp, "Ride id must be an integer");
-            return null;
         }
     }
 }

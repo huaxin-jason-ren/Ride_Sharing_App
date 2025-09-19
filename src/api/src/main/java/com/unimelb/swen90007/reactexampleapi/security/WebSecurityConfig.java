@@ -80,7 +80,7 @@ public class WebSecurityConfig {
         };
     }
 
-    // 3)  AuthenticationManager：
+    // 3) AuthenticationManager：
     // Bind UserDetailsService + PasswordEncoder into AuthenticationManager
     @Bean
     public AuthenticationManager authenticationManager(
@@ -107,7 +107,7 @@ public class WebSecurityConfig {
     // 5) FilterChain：
     // - Stateless (no session)
     // - Custom TokenAuthenticationFilter in front of request processing
-    // - Permit  /users/register /auth/**
+    // - Permit /users/register /auth/**
     // - Restrict /rider/** and /driver/** by role
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -167,8 +167,9 @@ public class WebSecurityConfig {
         };
     }
     @Bean
-    public TokenAuthenticationFilter tokenAuthenticationFilter(TokenService ts) {
-        return new TokenAuthenticationFilter(PROTECTED_URLS, ts);
+    public TokenAuthenticationFilter tokenAuthenticationFilter(TokenService ts,
+                                                               UserDetailsService uds) {
+        return new TokenAuthenticationFilter(PROTECTED_URLS, ts, uds);
     }
 
 

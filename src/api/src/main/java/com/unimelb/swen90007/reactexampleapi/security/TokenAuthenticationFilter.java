@@ -6,7 +6,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -22,10 +25,12 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
     private final RequestMatcher requiresAuth;
     // Token service: validates JWT and builds Authentication object
     private final TokenService tokenService;
+    private final UserDetailsService userDetailsService;
 
-    public TokenAuthenticationFilter(RequestMatcher requiresAuth, TokenService tokenService) {
+    public TokenAuthenticationFilter(RequestMatcher requiresAuth, TokenService tokenService,UserDetailsService userDetailsService) {
         this.requiresAuth = requiresAuth;
         this.tokenService = tokenService;
+        this.userDetailsService = userDetailsService;
     }
     /**
      * Core filter logic:
@@ -50,8 +55,20 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
             if (!m.find()) throw new BadCredentialsException("invalid Authorization header");
 
             var auth = tokenService.readToken(m.group(1));
+            Object principal = auth.getPrincipal();
+            UsernamePasswordAuthenticationToken finalAuth;
+            if (principal instanceof String email) {
+                UserDetails ud = userDetailsService.loadUserByUsername(email);
+                finalAuth = new UsernamePasswordAuthenticationToken(
+                        ud, null, ud.getAuthorities());
+            } else if (principal instanceof UserDetails ud) {
+                finalAuth = new UsernamePasswordAuthenticationToken(
+                        ud, null, ud.getAuthorities());
+            } else {
+                throw new BadCredentialsException("Unsupported principal type");
+            }
             SecurityContextHolder.clearContext();
-            SecurityContextHolder.getContext().setAuthentication(auth);
+            SecurityContextHolder.getContext().setAuthentication(finalAuth);
             chain.doFilter(req, resp);
         } catch (org.springframework.security.authentication.CredentialsExpiredException e) {
             resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
