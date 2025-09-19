@@ -135,19 +135,31 @@ public class DriverRideResource extends BaseResource {
             handleAccept(req, resp);
             return;
         }
-        if (p.matches("^/\\d+/enroute$")) {
-            handleEnroute(req, resp);
-            return;
-        }
-        if (p.matches("^/\\d+/complete$")) {
-            handleComplete(req, resp);
-            return;
-        }
         methodNotAllowed(resp);
     }
 
     private void handleListAvailable(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        List<Ride> items = driver.listAvailable();
+        String email = currentEmail();
+        if (email == null) { unauthorized(resp, "Missing or invalid access token"); return; }
+
+        final User user;
+        try {
+            user = userService.findByEmail(email)
+                    .orElseThrow(() -> new IllegalStateException("User not found"));
+        } catch (DaoException e) {
+            serverError(resp, "Failed to load current user");
+            return;
+        }
+        Integer driverId = user.getId();
+
+        var cur = driver.getCurrent(driverId);
+        if (cur.isPresent()) {
+            writeJson(resp, 200, cur.get());
+        } else {
+            notFound(resp);
+        }
+
+        List<Ride> items = driver.listAvailable(driverId);
         writeJson(resp, 200, Map.of("items", items));
     }
 
