@@ -6,6 +6,10 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
+
 public class Ride {
     public enum Status { REQUESTED, ACCEPTED, ENROUTE, COMPLETED, CANCELLED }
     private final int id;
@@ -31,13 +35,12 @@ public class Ride {
     public Ride(int id, int riderUserId, Integer driverUserId,
                 String pickupPostcode, String dropPostcode,
                 Instant scheduledAt, int priceCents,
-                Status status) {
-        if (id < 0) throw new IllegalArgumentException("id cannot be negative");
-        if (riderUserId <= 0) throw new IllegalArgumentException("Invalid rider id");
-        if (driverUserId != null && driverUserId <= 0) throw new IllegalArgumentException("Invalid driver id");
-        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
-        if (scheduledAt == null) throw new IllegalArgumentException("scheduledAt cannot be null");
-        if (priceCents < 0) throw new IllegalArgumentException("priceCents must be non-negative");
+                Status status) throws InvalidRideException, InvalidPostcodeException {
+        RideRules.validatePostcode(pickupPostcode);
+        RideRules.validatePostcode(dropPostcode);
+        if (scheduledAt == null) throw new InvalidRideException("scheduledAt cannot be null");
+        if (priceCents < 0) throw new InvalidRideException("priceCents must be non-negative");
+        
         this.id = id;
         this.riderUserId = riderUserId;
         this.driverUserId = driverUserId;
@@ -49,10 +52,8 @@ public class Ride {
     }
 
     // factory for creating a new ride
-    public static Ride toCreate(int riderUserId, String pickupPostcode, String dropPostcode,
-                                Instant scheduledAt, int priceCents) {
-        if (riderUserId <= 0) throw new IllegalArgumentException("Invalid rider id");
-        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
+    public static Ride create(int riderUserId, String pickupPostcode, String dropPostcode,
+                                Instant scheduledAt, int priceCents) throws InvalidRideException, InvalidPostcodeException {
         return new Ride(0, riderUserId, null,
                 pickupPostcode, dropPostcode,
                 scheduledAt, priceCents, Status.REQUESTED);
@@ -60,45 +61,45 @@ public class Ride {
 
     // --- Domain behavior ---
 
-    public void acceptByDriver(int driverUserId) {
-        if (driverUserId <= 0) throw new IllegalArgumentException("Invalid driver id");
-        requireTransition(Status.ACCEPTED);
-        if (this.driverUserId != null) throw new IllegalStateException("Ride already has a driver");
+    public void acceptByDriver(int driverUserId) throws InvalidRideStateException {
+        if (this.driverUserId != null) {
+            throw new InvalidRideStateException("Ride already has a driver");
+        }
+        canTransitOrFail(Status.ACCEPTED);
+
         this.driverUserId = driverUserId;
         this.status = Status.ACCEPTED;
     }
 
-    public void enroute(int rideID, int driverId) {
-        if (!Integer.valueOf(driverId).equals(this.driverUserId)) throw new IllegalArgumentException("Driver mismatch");
-        requireTransition(Status.ENROUTE);
-        ensureDriverAssigned();
+    public void enroute(int driverId) throws InvalidRideStateException {
+        if (!Integer.valueOf(driverId).equals(this.driverUserId)) {
+            throw new InvalidRideStateException("Driver mismatch");
+        }
+        canTransitOrFail(Status.ENROUTE);
+        driverAssignedOrFail();
+
         this.status = Status.ENROUTE;
     }
 
-    public void complete(int rideID, int driverId) {
-        if (!Integer.valueOf(driverId).equals(this.driverUserId)) throw new IllegalArgumentException("Driver mismatch");
-        requireTransition(Status.COMPLETED);
-        ensureDriverAssigned();
+    public void complete(int rideID, int driverId) throws InvalidRideStateException {
+        if (!Integer.valueOf(driverId).equals(this.driverUserId)) {
+            throw new InvalidRideStateException("Driver mismatch");
+        }
+        canTransitOrFail(Status.COMPLETED);
+        driverAssignedOrFail();
+
         this.status = Status.COMPLETED;
     }
 
-//    public void cancelByRider(int riderUserId) {
-//        if (riderUserId != this.riderUserId) {
-//            throw new IllegalArgumentException("Only the requesting rider can cancel");
-//        }
-//        requireTransition(Status.CANCELLED);
-//        this.status = Status.CANCELLED;
-//    }
-
-    private void requireTransition(Status target) {
+    private void canTransitOrFail(Status target) throws InvalidRideStateException {
         if (!ALLOWED.getOrDefault(this.status, Set.of()).contains(target)) {
-            throw new IllegalStateException("Invalid transition: " + status + " -> " + target);
+            throw new InvalidRideStateException("Invalid transition: " + status + " -> " + target);
         }
     }
 
-    private void ensureDriverAssigned() {
+    private void driverAssignedOrFail() throws InvalidRideStateException {
         if (driverUserId == null) {
-            throw new IllegalStateException("Driver must be assigned");
+            throw new InvalidRideStateException("Driver must be assigned");
         }
     }
 
@@ -111,8 +112,4 @@ public class Ride {
     public Instant getScheduledAt() { return scheduledAt; }
     public int getPriceCents() { return priceCents; }
     public Status getStatus() { return status; }
-
-    public boolean isTerminal() {
-        return status == Status.CANCELLED || status == Status.COMPLETED;
-    }
 }

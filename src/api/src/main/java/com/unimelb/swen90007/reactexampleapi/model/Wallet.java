@@ -6,8 +6,8 @@ public class Wallet {
     private int balanceCents;
 
     public Wallet(int userId, int balanceCents) {
-        if (userId <= 0) throw new IllegalArgumentException("Invalid userId");
         if (balanceCents < 0) throw new IllegalArgumentException("balanceCents must be >= 0");
+
         this.userId = userId;
         this.balanceCents = balanceCents;
     }

@@ -37,8 +37,7 @@ public class WebSecurityConfig {
     // Define which URL patterns require token authentication
     private static final RequestMatcher PROTECTED_URLS = new OrRequestMatcher(
             new AntPathRequestMatcher("/rider/**"),
-            new AntPathRequestMatcher("/driver/**"),
-            new AntPathRequestMatcher("/schedule/**")
+            new AntPathRequestMatcher("/driver/**")
     );
 
 
@@ -139,13 +138,7 @@ public class WebSecurityConfig {
     }
     @Bean
     public ConnectionProvider connectionProvider() {
-        String url  = System.getProperty("jdbc.uri",      System.getenv().getOrDefault("JDBC_URI", ""));
-        String user = System.getProperty("jdbc.username", System.getenv().getOrDefault("JDBC_USERNAME", ""));
-        String pass = System.getProperty("jdbc.password", System.getenv().getOrDefault("JDBC_PASSWORD", ""));
-
-        ConnectionProvider cp = new ConnectionProvider(url, user, pass);
-        cp.init();
-        return cp;
+        return ConnectionProvider.loadFromEnv();
     }
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {

@@ -1,13 +1,8 @@
 package com.unimelb.swen90007.reactexampleapi.service;
 
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
-import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
-import com.unimelb.swen90007.reactexampleapi.model.InvalidTimeRangeException;
 import com.unimelb.swen90007.reactexampleapi.model.Schedule;
-
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidTimeRangeException;
 
 
 /**
@@ -33,7 +28,7 @@ public class ScheduleService {
 
     public ScheduleService(ScheduleDao dao) { this.dao = dao; }
 
-    public Schedule get(int driverId) throws InvalidScheduleException {
+    public Schedule findByDriverId(int driverId) {
         return dao.findByDriverId(driverId).orElseGet(() -> Schedule.createBlank(driverId));
     }
 
@@ -53,23 +48,9 @@ public class ScheduleService {
         return dao.updateSchedule(s);
     }
 
-    public Schedule clear(int driverId) throws InvalidScheduleException {
-        // createBlank() construct map → JSON → new Schedule(...)
+    public Schedule clear(int driverId) {
         var blank = Schedule.createBlank(driverId);
         return dao.updateSchedule(blank);
-    }
-
-    /** Optional availability check. If no schedule exists, returns true (no restriction). */
-    public boolean isWithinAvailabilityOrUnrestricted(int driverId, Instant when) {
-        var opt = dao.findByDriverId(driverId);
-        if (opt.isEmpty()) return true;
-        Schedule s = opt.get();
-        ZonedDateTime z = when.atZone(ZoneId.systemDefault());
-        int day = z.getDayOfWeek().getValue();
-        int hour = z.getHour();
-        int minute = z.getMinute() < 30 ? 0 : 30;
-        try { return s.isAvailable(day, hour, minute); }
-        catch (Exception e) { return false; }
     }
 }
 

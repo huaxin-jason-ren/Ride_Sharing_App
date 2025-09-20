@@ -1,45 +1,64 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
-// import java.time.Clock;
-// import java.time.Duration;
 import java.time.Instant;
 
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
+import com.unimelb.swen90007.reactexampleapi.util.TimeUtil;
+
 /**
- * Fare quote with ETA. Encapsulates validation and pricing rules.
+ * Fare quote. Encapsulates validation and pricing rules.
  */
 public final class Quote {
-    public final int priceCents;
-    public final int etaMinutes;
+    private final int priceCents;
+    private final String pickupPostcode;
+    private final String dropPostcode;
+    private final Instant scheduledAt;
 
-    private Quote(int priceCents, int etaMinutes) {
+    private Quote(int priceCents, String pickupPostcode, String dropPostcode, Instant scheduledAt) {
         this.priceCents = priceCents;
-        this.etaMinutes = etaMinutes;
+        this.pickupPostcode = pickupPostcode;
+        this.dropPostcode = dropPostcode;
+        this.scheduledAt = scheduledAt;
     }
 
-    /** Factory with validation and deterministic calculation. */
-//    public static Quote of(String pickupPostcode, String dropPostcode, Instant when) {
-//        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
-//        return calculate(pickupPostcode, dropPostcode);
-//    }
-
-    /** Immediate quote where time comes from backend; skips time validation. */
-    public static Quote ofImmediate(String pickupPostcode, String dropPostcode) {
-        RideRules.validatePostcodes(pickupPostcode, dropPostcode);
-        return calculate(pickupPostcode, dropPostcode);
+    public int getPriceCents() {
+        return priceCents;
     }
 
-    private static Quote calculate(String p1, String p2) {
-        int a = Integer.parseInt(p1);
-        int b = Integer.parseInt(p2);
+    public String getPickupPostcode() {
+        return pickupPostcode;
+    }
+
+    public String getDropPostcode() {
+        return dropPostcode;
+    }
+
+    public Instant getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public static Quote calculate(String pickupPostcode, String dropPostcode) throws InvalidPostcodeException {
+        RideRules.validatePostcode(pickupPostcode);
+        RideRules.validatePostcode(dropPostcode);
+
+        int a = Integer.parseInt(pickupPostcode);
+        int b = Integer.parseInt(dropPostcode);
 
         int price;
-        if (p1.equals("3045") || p2.equals("3045"))                      price = 6000;  // airport example
-        else if (a < 3000 || a > 3999 || b < 3000 || b > 3999)              price = 50000; // outside VIC
-        else if (inRange(a, 3300, 3999) || inRange(b, 3300, 3999))          price = 22000; // regional VIC
-        else                                                                 price = 4000;  // metro flat
+        if (a == 3045 || b == 3045) {
+            price = 6000;  // airport example
+        }
+        else if (a < 3000 || a > 3999 || b < 3000 || b > 3999) {
+            price = 50000; // outside VIC
+        }
+        else if (inRange(a, 3300, 3999) || inRange(b, 3300, 3999)) {
+            price = 22000; // regional VIC
+        }
+        else {
+            price = 4000;  // metro flat
+        }
 
-        int eta = Math.max(8, Math.abs(a - b));
-        return new Quote(price, eta);
+        return new Quote(price, pickupPostcode, dropPostcode, TimeUtil.now());
     }
 
     // inputs are validated; no trimming here to keep strictness

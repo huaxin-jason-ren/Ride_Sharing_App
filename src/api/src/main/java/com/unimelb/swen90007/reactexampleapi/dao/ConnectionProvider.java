@@ -27,13 +27,22 @@ public class ConnectionProvider {
     private final String password;
     private final BlockingDeque<Connection> connectionPool;
 
-
     public ConnectionProvider(String url, String username, String password) {
         this.url = url;
         this.username = username;
         this.password = password;
         this.connectionPool = new LinkedBlockingDeque<>();
     }
+
+    public static ConnectionProvider loadFromEnv() {
+        String url  = System.getProperty("jdbc.uri",      System.getenv().getOrDefault("JDBC_URI", ""));
+        String user = System.getProperty("jdbc.username", System.getenv().getOrDefault("JDBC_USERNAME", ""));
+        String pass = System.getProperty("jdbc.password", System.getenv().getOrDefault("JDBC_PASSWORD", ""));
+        ConnectionProvider cp = new ConnectionProvider(url, user, pass);
+        cp.init();
+        return cp;
+    }
+    
     /** Initialize the pool with PostgreSQL connections. */
     public void init() {
         try {

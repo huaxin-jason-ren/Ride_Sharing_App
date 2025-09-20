@@ -1,7 +1,7 @@
 package com.unimelb.swen90007.reactexampleapi.dao;
 
-import com.unimelb.swen90007.reactexampleapi.model.InvalidScheduleException;
 import com.unimelb.swen90007.reactexampleapi.model.Schedule;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidScheduleException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

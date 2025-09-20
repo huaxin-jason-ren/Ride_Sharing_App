@@ -30,16 +30,16 @@ export default function RegisterPage() {
                 body: new URLSearchParams({ name, email, password, role })
             });
 
+            const jsonResponse = await res.json();
+
             if (res.status === 201) {
                 setSuccess(true);
             } else if (res.status === 409) {
                 setError("Email already exists.");
             } else if (res.status === 400) {
-                const text = await res.text();
-                setError(text || "Invalid request.");
+                setError(jsonResponse.error || "Invalid request.");
             } else {
-                const text = await res.text();
-                setError(text || `Unexpected error (${res.status}).`);
+                setError(jsonResponse.error || `Unexpected error (${res.status}).`);
             }
         } catch (err) {
             setError("Network error. Please try again.");

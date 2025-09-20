@@ -1,56 +1,64 @@
 package com.unimelb.swen90007.reactexampleapi.service.rider;
 
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
+import com.unimelb.swen90007.reactexampleapi.service.UserService;
 import com.unimelb.swen90007.reactexampleapi.service.WalletService;
-import com.unimelb.swen90007.reactexampleapi.dao.exception.ConflictDaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Quote;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.service.ConflictException;
+import com.unimelb.swen90007.reactexampleapi.model.Rider;
+import com.unimelb.swen90007.reactexampleapi.model.Wallet;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.QuoteMismatchException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.InsufficientFundsException;
 
 import java.util.Optional;
 
 public class RiderRideService {
-    private final RideDao rides;
-    private final WalletService wallets;
+    private final RideDao rideDao;
+    private final UserService userService;
+    private final WalletService walletService;
 
-    public RiderRideService(RideDao rides, WalletService wallets) { this.rides = rides; this.wallets = wallets; }
-
-    /** Quote using backend time (now). */
-    public Quote quoteImmediate(String pickupPostcode, String dropPostcode) {
-        return Quote.ofImmediate(pickupPostcode, dropPostcode);
+    public RiderRideService(RideDao rides, UserService users, WalletService wallets) { 
+        this.rideDao = rides; 
+        this.userService = users;
+        this.walletService = wallets; 
     }
 
-    /** Request ride using backend time (now). */
+    public Quote quote(String pickupPostcode, String dropPostcode) throws InvalidPostcodeException {
+        return Quote.calculate(pickupPostcode, dropPostcode);
+    }
+
     public Ride requestRideNow(int riderId, String pickupPostcode, String dropPostcode,
-                               Integer expectedPriceCents) {
-        var when = java.time.Clock.systemUTC().instant();
-        var q = Quote.ofImmediate(pickupPostcode, dropPostcode); // no time validation
-        if (expectedPriceCents != null && expectedPriceCents.intValue() != q.priceCents) {
-            throw new ConflictException("Quote mismatch");
-        }
-        // Wallet: ensure rider wallet exists and check balance (but don't debit yet)
-        wallets.ensureWallet(riderId);
-        int balance = wallets.getBalance(riderId);
-        if (balance < q.priceCents) throw new ConflictException("Insufficient funds");
-        
-        Ride toCreate = Ride.toCreate(riderId, pickupPostcode, dropPostcode, when, q.priceCents);
+                               int expectedPriceCents) throws InvalidRideException, InvalidPostcodeException, InternalServiceException, QuoteMismatchException, ActiveRideException, InsufficientFundsException, UserNotFoundException {
         try {
-            return rides.insert(toCreate);
-        } catch (ConflictDaoException e) {
-            throw new ConflictException("Active ride already exists for rider", e);
+            // Ensure the expected price is the same as the quote price
+            var quote = Quote.calculate(pickupPostcode, dropPostcode);
+            if (expectedPriceCents != quote.getPriceCents()) {
+                throw new QuoteMismatchException("Quote mismatch");
+            }
+
+            // Load the rider and wallet
+            Rider rider = this.userService.findRiderById(riderId);
+            Wallet wallet = this.walletService.findByUserId(riderId);
+
+            // Request the ride
+            Ride ride = rider.requestRide(quote, wallet);
+            return rideDao.insert(ride);
         } catch (DaoException e) {
-            throw new RuntimeException("requestRide failed", e);
+            throw new InternalServiceException("RideDao.insert failed:" + e.getMessage());
         }
     }
 
-    public Optional<Ride> getCurrent(int riderId) {
-        try { return rides.findCurrentForRider(riderId); }
-        catch (DaoException e) { throw new RuntimeException("getCurrent failed", e); }
-    }
-
-    public Ride getById(int id) {
-        try { return rides.findById(id).orElseThrow(() -> new IllegalArgumentException("Ride not found: " + id)); }
-        catch (DaoException e) { throw new RuntimeException("getById failed", e); }
+    public Optional<Ride> getCurrent(int riderId) throws InternalServiceException {
+        try {
+            return rideDao.findCurrentForRider(riderId); 
+        } catch (DaoException e) {
+            throw new InternalServiceException("RideDao.findCurrentForRider failed", e);
+        }
     }
 }

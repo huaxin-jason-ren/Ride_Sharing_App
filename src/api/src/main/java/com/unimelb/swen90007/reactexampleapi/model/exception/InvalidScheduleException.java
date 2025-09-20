@@ -1,4 +1,4 @@
-package com.unimelb.swen90007.reactexampleapi.model;
+package com.unimelb.swen90007.reactexampleapi.model.exception;
 
 // Exception thrown when a schedule is invalid
 public class InvalidScheduleException extends Exception {

@@ -1,37 +1,37 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
-import java.util.Locale;
-
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserRoleException;
+import com.unimelb.swen90007.reactexampleapi.util.EmailUtil;
+import com.unimelb.swen90007.reactexampleapi.util.StringUtil;
 
 public abstract class User {
     public enum Role {
-        RIDER,DRIVER
+        RIDER, DRIVER
     }
 
     private final int id;
     private final String name;
     private final String email;
-    //will implement next week
-    @JsonIgnore
-    private String passwordHash;
+    private final String passwordHash;
     private final Role role;
 
-    public User(int id, String name, String email,String passwordHash, Role role) {
+    protected User(int id, String name, String email, String passwordHash, Role role) throws InvalidUserException {
+        if (StringUtil.isBlank(name)) throw new InvalidUserException("name is required");
+        if (StringUtil.isBlank(email)) throw new InvalidUserException("email is required");
+        if (StringUtil.isBlank(passwordHash)) throw new InvalidUserException("password is required");
+        if (role == null) throw new InvalidUserException("role is required");
+
+        if (name.length() < 2) throw new InvalidUserException("name too short");
+        if (!EmailUtil.isValid(email)) throw new InvalidUserException("invalid email");
+
         this.id = id;
         this.name = name;
-        this.email = email;
+        this.email = EmailUtil.canonicalize(email);
         this.passwordHash = passwordHash;
         this.role = role;
-    }
-
-
-
-    //for new registration no id
-    public User( String name, String email, String passwordHash,Role role) {
-        this(0, name, email, passwordHash,role); // default id=0
     }
 
     public int getId() { return id; }
@@ -40,31 +40,36 @@ public abstract class User {
     public Role getRole() { return role; }
     public String getPasswordHash() { return passwordHash; }
 
+    public static User create(String name, String email, String rawPassword, Role role) throws InvalidUserException {
+       if (rawPassword == null) throw new InvalidUserException("password is required");
+       if (rawPassword.length() < 6) throw new InvalidUserException("password too short");
 
+        String passwordHash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
 
-    // helper function
-    public static User of(int id, String name, String email, String passwordHash, Role role) {
+        return User.of(0, name, email, passwordHash, role);
+    }
+
+    public static User of(int id, String name, String email, String passwordHash, Role role) throws InvalidUserException {
         return (role == Role.RIDER)
                 ? new Rider(id, name, email, passwordHash)
                 : new Driver(id, name, email, passwordHash);
     }
-    public static User register(String name, String email, String rawPassword, Role role) {
-        if (isBlank(name) || isBlank(email) || isBlank(rawPassword) || role == null)
-            throw new IllegalArgumentException("name, email, password, role are required");
-        if (name.length() < 2 || rawPassword.length() < 6)
-            throw new IllegalArgumentException("name too short / password too short");
-        if (!email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
-            throw new IllegalArgumentException("invalid email");
 
-        String hash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
-        return User.of(0, name.trim(), email.trim().toLowerCase(Locale.ROOT), hash, role);
+    public static Role roleFromString(String roleStr) throws InvalidUserRoleException {
+        if (roleStr == null) throw new InvalidUserRoleException("role is required");
+
+        try {
+            return Role.valueOf(roleStr.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new InvalidUserRoleException("invalid role");
+        }
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+    public boolean isDriver() {
+        return role == Role.DRIVER;
     }
 
-
-
-
+    public boolean isRider() {
+        return role == Role.RIDER;
+    }
 }

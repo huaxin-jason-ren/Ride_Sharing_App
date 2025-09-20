@@ -59,15 +59,18 @@ export default function RequestRidePage() {
                     'Content-Type': 'application/json',
                 },
             });
+
+            const jsonResponse = await response.json();
         
             if (response.ok) {
-                const rideData = await response.json();
+                const rideData: RideDetails = jsonResponse;
+
                 setCurrentRide(rideData);
             } else if (response.status === 404) {
                 // No current ride exists
                 setCurrentRide(null);
             } else {
-                throw new Error(`Failed to fetch current ride: ${response.statusText}`);
+                throw new Error(`Failed to fetch current ride: ${jsonResponse.error}`);
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'An error occurred');
@@ -104,15 +107,18 @@ export default function RequestRidePage() {
                 }),
             });
 
+            const jsonResponse = await response.json();
+
             if (response.ok) {
-                const quoteResponse: QuoteResponse = await response.json();
+                const quoteResponse: QuoteResponse = jsonResponse;
+
                 setQuoteData({
                     priceCents: quoteResponse.priceCents,
                     pickupPostcode: formData.pickupPostcode,
                     dropPostcode: formData.dropPostcode
                 });
             } else {
-                throw new Error(`Failed to get quote: ${response.statusText}`);
+                throw new Error(`Failed to get quote: ${jsonResponse.error}`);
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to get quote');
@@ -142,19 +148,21 @@ export default function RequestRidePage() {
                     expectedPriceCents: createRideRequest.expectedPriceCents.toString()
                 }),
             });
+
+            const jsonResponse = await response.json();
             
             if (response.ok) {
-                setQuoteData(null);
                 setFormData({ pickupPostcode: '', dropPostcode: '' });
 
                 // Fetch the newly created ride
                 await fetchCurrentRide();
             } else {
-                throw new Error(`Failed to create ride: ${response.statusText}`);
+                throw new Error(`Failed to create ride: ${jsonResponse.error}`);
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to create ride');
         } finally {
+            setQuoteData(null);
             setAcceptLoading(false);
         }
     };
@@ -350,9 +358,13 @@ export default function RequestRidePage() {
 
     if (loading) {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h2>Loading...</h2>
+            <div>
+                <RiderTopBar />
+                <div style={{ padding: '20px', textAlign: 'center' }}>
+                    <h2>Loading...</h2>
+                </div>
             </div>
+
         );
     }
 

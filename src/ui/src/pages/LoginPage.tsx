@@ -26,7 +26,8 @@ export default function LoginPage() {
             const res = await fetch(`${API_BASE}/auth/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: new URLSearchParams({ email, password })
+                body: new URLSearchParams({ email, password }),
+                credentials: "include"
             });
 
             if (res.ok) {

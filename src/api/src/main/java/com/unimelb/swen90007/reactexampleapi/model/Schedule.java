@@ -3,7 +3,12 @@ package com.unimelb.swen90007.reactexampleapi.model;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidScheduleException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidTimeRangeException;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.Map;
 // Schedule class to represent the availability schedule of a driver
@@ -20,9 +25,6 @@ public class Schedule {
 
     // Reuse these to avoid reallocations
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>> TYPE_REF =
-            new TypeReference<>() {};
-
     public Schedule(int driverId, String timeslotsJsonString) throws InvalidScheduleException {
         this.driverId = driverId;
         this.timeslots = timeslotsFromJsonString(timeslotsJsonString);
@@ -48,10 +50,30 @@ public class Schedule {
     }
 
     /** Read a single slot. */
-    public boolean isAvailable(int day, int hour, int minute) throws InvalidTimeRangeException {
-        isValidTimeRange(day, hour, minute, hour, minute);
-        Boolean v = timeslots.get(day).get(hour).get(minute);
-        return Boolean.TRUE.equals(v);
+    public boolean isAvailable(Instant when) {
+        if (isEmpty()) { // not efficient, but it's okay for now
+            return true;
+        }
+
+        ZonedDateTime z = when.atZone(ZoneId.systemDefault());
+        int day = z.getDayOfWeek().getValue();
+        int hour = z.getHour();
+        int minute = z.getMinute() < 30 ? 0 : 30;
+        
+        return timeslots.get(day).get(hour).get(minute);
+    }
+
+    public boolean isEmpty() {
+        for (Map<Integer, Map<Integer, Boolean>> dayMap : timeslots.values()) {
+            for (Map<Integer, Boolean> hourMap : dayMap.values()) {
+                for (Boolean available : hourMap.values()) {
+                    if (available) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     /** Add a contiguous range within one day (inclusive). */
@@ -109,10 +131,9 @@ public class Schedule {
     private static Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslotsFromJsonString(String jsonString)
             throws InvalidScheduleException {
         try {
-            ObjectMapper mapper = new ObjectMapper();
             TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>> typeRef =
                     new TypeReference<Map<Integer, Map<Integer, Map<Integer, Boolean>>>>() {};
-            return mapper.readValue(jsonString, typeRef);
+            return MAPPER.readValue(jsonString, typeRef);
         } catch (Exception e) {
             throw new InvalidScheduleException("Failed to parse schedule JSON string: " + jsonString, e);
         }

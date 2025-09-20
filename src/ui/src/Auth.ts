@@ -139,7 +139,8 @@ async function doRefresh() {
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded'
         },
-        body: new URLSearchParams({ accessToken: token })
+        body: new URLSearchParams({ accessToken: token }),
+        credentials: "include" // ensures cookies are sent
     });
     
     if (response.ok) {
@@ -170,8 +171,9 @@ async function doRefresh() {
 export async function logout(): Promise<void> {
     // Try to call logout endpoint, but ignore any exceptions
     try {
-        await fetchWithRefresh(`${API_BASE}/auth/logout`, {
+        await fetchWithSession(`${API_BASE}/auth/logout`, {
             method: 'POST',
+            credentials: "include",
         });
     } catch (error) {
         // Ignore logout endpoint errors

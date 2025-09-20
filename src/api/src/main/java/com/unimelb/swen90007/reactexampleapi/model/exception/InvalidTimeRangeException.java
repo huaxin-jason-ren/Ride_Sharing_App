@@ -1,4 +1,4 @@
-package com.unimelb.swen90007.reactexampleapi.model;
+package com.unimelb.swen90007.reactexampleapi.model.exception;
 
 // Exception thrown when a time range is invalid
 public class InvalidTimeRangeException extends Exception {

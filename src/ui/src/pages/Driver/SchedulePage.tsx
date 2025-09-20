@@ -193,7 +193,7 @@ export default function SchedulePage() {
     async function loadSchedule() {
         setLoading(true);
         try {
-            const res = await fetchWithRefresh(`${API_BASE}/schedule?driverId=${DRIVER_ID}`);
+            const res = await fetchWithRefresh(`${API_BASE}/driver/schedule?driverId=${DRIVER_ID}`);
             if (!res.ok) throw new Error(await res.text());
             const data: ScheduleDTO = await res.json();
             setRawSchedule(JSON.stringify(data, null, 2));
@@ -213,6 +213,9 @@ export default function SchedulePage() {
                 return base;
             });
             setDirty(false);
+            
+            // Add a short delay to ensure user interactions are fully processed
+            await new Promise(resolve => setTimeout(resolve, 1500));
         } catch (e: any) {
             showToast("error", e?.message ?? "Failed to load schedule");
         } finally {
@@ -228,6 +231,10 @@ export default function SchedulePage() {
 
     const onCellPointerDown = (e: React.PointerEvent, day: number, h: number, m: 0 | 30) => {
         e.preventDefault();
+        
+        // Prevent interaction during loading
+        if (loading) return;
+        
         const current = schedule[String(day)][String(h)][m];
         draggingRef.current = true;
         paintValueRef.current = !current;
@@ -239,7 +246,7 @@ export default function SchedulePage() {
         setDirty(true);
     };
     const onCellPointerEnter = (_e: React.PointerEvent, day: number, h: number, m: 0 | 30) => {
-        if (!draggingRef.current) return;
+        if (!draggingRef.current || loading) return;
         const value = paintValueRef.current;
         setSchedule((prev) => {
             const next = structuredClone(prev);
@@ -265,11 +272,11 @@ export default function SchedulePage() {
         setSaving(true);
         try {
             const windows = scheduleToWindows(schedule);
-            const clearRes = await fetchWithRefresh(`${API_BASE}/schedule/clear?driverId=${DRIVER_ID}`, { method: "DELETE" });
+            const clearRes = await fetchWithRefresh(`${API_BASE}/driver/schedule/clear?driverId=${DRIVER_ID}`, { method: "DELETE" });
             if (!clearRes.ok) throw new Error(await clearRes.text());
 
             for (const w of windows) {
-                const res = await fetchWithRefresh(`${API_BASE}/schedule/timeslots?driverId=${DRIVER_ID}`, {
+                const res = await fetchWithRefresh(`${API_BASE}/driver/schedule/timeslots?driverId=${DRIVER_ID}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(toServerPayload(w)),
@@ -342,7 +349,17 @@ export default function SchedulePage() {
 
                 <ToastHost toasts={toasts} remove={removeToast} />
 
-                {loading && <div style={{ marginTop: 8 }}>Loading…</div>}
+                {loading && (
+                    <div style={{ 
+                        marginTop: 8, 
+                        textAlign: "center", 
+                        color: "#6b7280",
+                        fontSize: "14px",
+                        fontWeight: 500
+                    }}>
+                        Loading schedule... Please wait
+                    </div>
+                )}
 
                 {/* ==== GRID SECTION ==== */}
                 <section
@@ -378,6 +395,9 @@ export default function SchedulePage() {
                             gap: 0,
                             borderTop: `1px solid ${BORDER_COLOR}`,
                             borderLeft: `1px solid ${BORDER_COLOR}`,
+                            opacity: loading ? 0.4 : 1,
+                            filter: loading ? "grayscale(100%)" : "none",
+                            transition: "opacity 0.3s ease, filter 0.3s ease",
                         }}
                     >
                         {/* Header row */}
@@ -390,7 +410,9 @@ export default function SchedulePage() {
                                     fontWeight: 700,
                                     padding: "8px 0",
                                     borderRight: `1px solid ${BORDER_COLOR}`,
-                                    background: "#f1f5f9",
+                                    background: loading ? "#e5e7eb" : "#f1f5f9",
+                                    color: loading ? "#9ca3af" : "#1f2937",
+                                    transition: "background 0.3s ease, color 0.3s ease",
                                 }}
                             >
                                 {d.label}
@@ -408,7 +430,7 @@ export default function SchedulePage() {
                                         left: 0,
                                         zIndex: 1,
                                         fontSize: 12,
-                                        color: "#475569",
+                                        color: loading ? "#9ca3af" : "#475569",
                                         padding: "0 8px",
                                         lineHeight: `${ROW_HEIGHT}px`,
                                         height: ROW_HEIGHT,
@@ -416,10 +438,11 @@ export default function SchedulePage() {
                                         borderBottom: m === 30
                                             ? `1px dashed ${BORDER_COLOR}`
                                             : `1px solid ${HOUR_LINE}`,
-                                        background: "#f8fafc",
+                                        background: loading ? "#f3f4f6" : "#f8fafc",
                                         display: "flex",
                                         alignItems: "center",
                                         justifyContent: "flex-end",
+                                        transition: "color 0.3s ease, background 0.3s ease",
                                     }}
                                 >
                                     {label}
@@ -439,11 +462,12 @@ export default function SchedulePage() {
                                                 borderBottom: m === 30 ? `1px dashed ${BORDER_COLOR}` : `1px solid ${HOUR_LINE}`,
                                                 background: on ? ON_BG : OFF_BG,
                                                 boxShadow: on ? `inset 0 0 0 2px ${ON_STROKE}` : `inset 0 0 0 1px ${BORDER_COLOR}`,
-                                                cursor: "pointer",
+                                                cursor: loading ? "not-allowed" : "pointer",
                                                 touchAction: "none",
                                                 transition: "background 60ms, box-shadow 60ms",
+                                                pointerEvents: loading ? "none" : "auto",
                                             }}
-                                            title={`${DAY_FULL[d.value]} ${label}`}
+                                            title={loading ? "Loading..." : `${DAY_FULL[d.value]} ${label}`}
                                         />
                                     );
                                 })}

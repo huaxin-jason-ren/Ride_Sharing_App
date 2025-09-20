@@ -85,7 +85,8 @@ export default function RidesPage() {
                 }
             });
             if (!resp.ok) {
-                throw new Error(`Failed to accept ride: ${resp.statusText}`);
+                const jsonResponse = await resp.json();
+                throw new Error(`Failed to accept ride: ${jsonResponse.error}`);
             }
 
             // After accepting, fetch current ride

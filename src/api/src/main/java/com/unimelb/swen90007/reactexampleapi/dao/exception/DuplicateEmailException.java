@@ -1,6 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.dao.exception;
 
-public class DuplicateEmailException extends DaoException {
+public class DuplicateEmailException extends Exception {
     public DuplicateEmailException(String message, Throwable cause) {
         super(message, cause);
     }
