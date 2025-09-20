@@ -21,7 +21,7 @@ This document provides documentation of the design patterns and architectural de
 
 The following sequence diagram illustrates the implementation and use of the Data Mapper pattern in the "Request Ride - Rider" use case.
 
-![Request Ride Sequence Diagram](request_ride_sequence.puml)
+![Request Ride Sequence Diagram](out/docs/part2/request_ride_sequence.png)
 
 
 ---
