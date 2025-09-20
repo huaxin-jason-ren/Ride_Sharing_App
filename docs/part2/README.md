@@ -21,7 +21,7 @@ This document provides documentation of the design patterns and architectural de
 
 The following sequence diagram illustrates the implementation and use of the Data Mapper pattern in the "Request Ride - Rider" use case.
 
-![Request Ride Sequence Diagram](out/docs/part2/request_ride_sequence.png)
+![Request Ride Sequence Diagram](https://github.com/SWEN90007-2025-sem2/8AM-Express/blob/main/out/docs/part2/request_ride_sequence/request_ride_sequence.png)
 
 
 ---
