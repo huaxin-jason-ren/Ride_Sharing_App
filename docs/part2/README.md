@@ -4,7 +4,7 @@
 
 This document provides documentation of the design patterns and architectural decisions implemented in the 8AM Express ride-sharing application for Part 2 of the Software Design and Architecture course.
 
-**Note:** All PlantUML diagram files are located in `docs/part2/` directory.
+**Note:** All PlantUML diagram files are located in `docs/part2/` directory and images are located in `out/docs/part2/`.
 
 ## Deliverables
 
