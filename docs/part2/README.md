@@ -6,6 +6,22 @@ This document provides documentation of the design patterns and architectural de
 
 **Note:** All PlantUML diagram files are located in `docs/part2/` directory and images are located in `out/docs/part2/`.
 
+## Design Patterns and Principles
+
+### Layered Architecture
+
+### Domain Model Pattern
+
+### Identify Field
+
+### Foreign Key Mapping
+
+### Inheritance Pattern
+
+### Data Mapper
+
+### Authentication and Authorisation
+
 ## Deliverables
 
 ### 1. Class Diagram
