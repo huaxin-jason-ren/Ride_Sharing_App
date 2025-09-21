@@ -3,6 +3,9 @@ title Request Ride - Rider (Use Case 8) - Sequence Diagram
 
 actor Rider
 participant "RequestRidePage" as UI
+participant "TokenAuthenticationFilter" as TF
+participant "WebSecurityConfig" as WSC
+participant "UserDetailsService" as UDS
 participant "RiderRideResource" as API
 participant "RiderRideService" as RRS
 participant "Quote" as Quote
@@ -10,165 +13,178 @@ participant "UserService" as US
 participant "WalletService" as WS
 participant "Rider" as RiderDomain
 participant "Wallet" as WalletDomain
+participant "UserDao" as UserDao
+participant "WalletDao" as WalletDao
 participant "RideDao" as DataMapper
 database "PostgreSQL" as DB
 
-== Request Ride Flow ==
+== Authentication & Authorization ==
+Rider -> UI : Enter pickup/drop postcodes and submit
+activate UI
+UI -> UI : validate postcodes (4 digits) and required fields
+UI -> TF : POST /rider/rides (with Bearer token)
+activate TF
+TF -> TF : parse Bearer token from Authorization header
+TF -> TF : tokenService.readToken(token)
+TF -> UDS : loadUserByUsername(email)
+activate UDS
+UDS -> UDS : load user from database and assign ROLE_RIDER
+UDS --> TF : UserDetails with ROLE_RIDER authority
+deactivate UDS
+TF -> WSC : check /rider/** requires ROLE_RIDER
+activate WSC
+WSC --> TF : role access granted
+deactivate WSC
+TF -> TF : SecurityContextHolder.setAuthentication()
+TF -> API : authenticated request with RIDER role
+activate API
+deactivate TF
 
-Rider -> UI : Enter pickup/drop postcodes
-note right: User fills form on RequestRidePage
-
-UI -> UI : validateFormInputs()
-note right: Client-side validation
-
-UI -> API : POST /rider/rides\n(pickupPostcode, dropPostcode, expectedPriceCents)
-note right: Form parameters from UI
-
-API -> API : getCurrentRiderOrFail()
-note right: JWT authentication & role validation
-
-API -> API : validateParameters()
-note right: Input validation
-
+== SUCCESS FLOW - Complete Ride Request ==
+API -> API : handleCreate(req, resp)
+API -> API : getCurrentRiderOrFail(resp) - calls currentEmail() and userService.findRiderByEmail()
+API -> API : validate parameters (pickup, drop, expectedPriceCents)
 API -> RRS : requestRideNow(riderId, pickup, drop, expectedPrice)
 activate RRS
 
 RRS -> Quote : calculate(pickup, drop)
 activate Quote
-Quote -> Quote : validatePostcode(pickup)
-Quote -> Quote : validatePostcode(drop)
-Quote -> Quote : calculatePrice()
-Quote -> Quote : new Quote(price, pickup, drop, now())
+Quote -> Quote : validate postcodes and calculate price
 Quote --> RRS : Quote object
 deactivate Quote
 
-== Quote Validation ==
-RRS -> RRS : validateQuote(expectedPrice == quote.price)
-note right
-**Quote Mismatch Check Justification:**
-1. **Security Protection:** Prevents price manipulation attacks
-2. **Data Integrity:** Ensures client and server have same fare calculation
-3. **Race Condition Prevention:** Handles cases where prices change between quote and request
-4. **Business Rule Enforcement:** Maintains fare consistency across the system
-end note
-alt Quote Mismatch
-    RRS --> API : QuoteMismatchException
-    API --> Rider : 400 Bad Request
-else Quote Match
-    RRS -> RRS : Continue processing
-end
+RRS -> RRS : validate expectedPriceCents == quote.getPriceCents()
 
-== Load Domain Objects ==
 RRS -> US : findRiderById(riderId)
 activate US
-US -> DataMapper : findById(riderId)
-DataMapper -> DB : SELECT * FROM users WHERE id = ?
-DB --> DataMapper : user data
-DataMapper --> US : User object
-US -> US : cast to Rider
+US -> UserDao : findById(riderId)
+activate UserDao
+UserDao -> DB : SELECT * FROM users WHERE user_id = ?
+activate DB
+DB --> UserDao : user data
+deactivate DB
+UserDao --> US : User object
+deactivate UserDao
 US --> RRS : Rider domain object
 deactivate US
 
 RRS -> WS : findByUserId(riderId)
 activate WS
-WS -> DataMapper : findByUserId(riderId)
-DataMapper -> DB : SELECT * FROM wallets WHERE user_id = ?
-DB --> DataMapper : wallet data
-DataMapper --> WS : Wallet object (or new Wallet if not found)
+WS -> WalletDao : findByUserId(userId)
+activate WalletDao
+WalletDao -> DB : SELECT * FROM wallets WHERE user_id = ?
+activate DB
+DB --> WalletDao : wallet data
+deactivate DB
+WalletDao --> WS : Wallet object
+deactivate WalletDao
 WS --> RRS : Wallet domain object
 deactivate WS
 
-== Domain Model Business Logic ==
 RRS -> RiderDomain : requestRide(quote, wallet)
 activate RiderDomain
 RiderDomain -> WalletDomain : getBalanceCents()
+activate WalletDomain
 WalletDomain --> RiderDomain : balance
-RiderDomain -> RiderDomain : validate balance >= quote.price
-alt Sufficient funds
-  RiderDomain -> RiderDomain : Ride.create(riderId, pickup, drop, scheduledAt, price)
-  RiderDomain --> RRS : Ride domain object
-else Insufficient funds
-  RiderDomain --> RRS : InsufficientFundsException
-  RRS --> API : InsufficientFundsException
-  API --> UI : 400 Bad Request
-  UI -> UI : showErrorMessage()
-  UI --> Rider : Insufficient funds message
-end
+deactivate WalletDomain
+RiderDomain -> RiderDomain : validate balance >= quote.getPriceCents()
+RiderDomain -> RiderDomain : Ride.create(riderId, pickup, drop, scheduledAt, price)
+RiderDomain --> RRS : Ride domain object
 deactivate RiderDomain
 
-== Data Mapper Pattern Implementation ==
-alt Ride created successfully
-  RRS -> DataMapper : insert(ride)
-  note right: **Data Mapper Pattern:**\nService passes domain object\nto data mapper
-  
-  activate DataMapper
-  DataMapper -> DataMapper : prepareStatement(INSERT SQL)
-  note right
-  **SQL Generation:**
-  INSERT INTO app.rides
-  (rider_user_id, driver_user_id, pickup_postcode, 
-   drop_postcode, scheduled_at, price_cents, status)
-  VALUES (?,?,?,?,?,?,?::app.ride_status)
-  RETURNING ride_id
-  end note
-  
-  DataMapper -> DataMapper : mapDomainObjectToSQL(ride)
-  note right
-  **Domain Object to SQL Parameters:**
-  - ride.getRiderUserId() → ps.setInt(1, ...)
-  - ride.getDriverUserId() → ps.setNull(2, Types.INTEGER)
-  - ride.getPickupPostcode() → ps.setString(3, ...)
-  - ride.getDropPostcode() → ps.setString(4, ...)
-  - ride.getScheduledAt() → ps.setTimestamp(5, ...)
-  - ride.getPriceCents() → ps.setInt(6, ...)
-  - ride.getStatus() → ps.setString(7, ...)
-  end note
-  
-  DataMapper -> DB : Execute INSERT with parameters
-  DB --> DataMapper : ResultSet with ride_id
-  
-  DataMapper -> DataMapper : mapResultSetToDomainObject(rs)
-  note right
-  **ResultSet to Domain Object:**
-  - rs.getInt("ride_id") → new Ride(id, ...)
-  - Create new Ride with database-generated ID
-  end note
-  
-  DataMapper --> RRS : Ride object (with ID)
-  deactivate DataMapper
-  
-  note over DataMapper
-  **Data Mapper Pattern Implementation:**
-  1. **Domain Objects are Pure:** Ride.create() has no SQL knowledge
-  2. **Separate Mapper Class:** RideDao handles all SQL operations  
-  3. **Bidirectional Mapping:** insert() maps domain→SQL, map() maps SQL→domain
-  4. **No Domain Dependencies:** Ride class has no database imports
-  5. **Service Layer Orchestration:** RiderRideService coordinates between domain and mapper
-  6. **Identity Field Pattern:** Database generates ID, mapper retrieves and sets it
-  7. **Exception Translation:** SQLException → DaoException → ServiceException
-  end note
-  
-  RRS --> API : Ride object
-  API -> API : writeJson(resp, 201, ride)
-  API --> UI : 201 Created + Ride JSON
-  UI -> UI : showSuccessMessage()
-  UI --> Rider : Ride confirmed successfully
-  
-else Database Error
-  DataMapper --> RRS : DaoException
-  RRS --> API : InternalServiceException
-  API --> UI : 500 Internal Server Error
-  UI -> UI : showErrorMessage()
-  UI --> Rider : System error message
-  
-else Active Ride Conflict
-  DataMapper --> RRS : ActiveRideException
-  RRS --> API : ActiveRideException
-  API --> UI : 400 Bad Request
-  UI -> UI : showErrorMessage()
-  UI --> Rider : Active ride conflict message
-end
+RRS -> DataMapper : insert(ride)
+activate DataMapper
+DataMapper -> DataMapper : map domain object to SQL parameters
+DataMapper -> DB : Execute INSERT with parameters
+activate DB
+DB --> DataMapper : ResultSet with ride_id
+deactivate DB
+DataMapper -> DataMapper : map ResultSet to domain object
 
+note over DataMapper
+**Data Mapper Pattern Implementation:**
+1. **Domain Objects are Pure:** Ride.create() has no SQL knowledge
+2. **Separate Mapper Class:** RideDao handles all SQL operations  
+3. **Bidirectional Mapping:** insert() maps domain→SQL, map() maps SQL→domain
+4. **No Domain Dependencies:** Ride class has no database imports
+5. **Service Layer Orchestration:** RiderRideService coordinates between domain and mapper
+6. **Identity Field Pattern:** Database generates ID, mapper retrieves and sets it
+7. **Exception Translation:** SQLException → DaoException → ServiceException
+end note
+
+DataMapper --> RRS : Ride object (with ID)
+deactivate DataMapper
+
+RRS --> API : Ride object
 deactivate RRS
+API -> API : writeJson(resp, 201, ride)
+API --> UI : 201 Created + Ride JSON
+deactivate API
+UI --> Rider : Ride confirmed successfully
+deactivate UI
+
+== ERROR FLOWS - Various Failure Scenarios ==
+
+alt Quote Mismatch Error
+    activate RRS
+    RRS -> RRS : validate expectedPriceCents == quote.getPriceCents()
+    RRS --> API : QuoteMismatchException
+    activate API
+    API --> UI : 400 Bad Request
+    activate UI
+    UI --> Rider : Quote mismatch error
+    deactivate UI
+    deactivate API
+    deactivate RRS
+
+else Insufficient Funds Error
+    activate RiderDomain
+    RiderDomain -> RiderDomain : validate balance >= quote.getPriceCents()
+    RiderDomain --> RRS : InsufficientFundsException
+    activate RRS
+    RRS --> API : InsufficientFundsException
+    activate API
+    API --> UI : 400 Bad Request
+    activate UI
+    UI --> Rider : Insufficient funds message
+    deactivate UI
+    deactivate API
+    deactivate RRS
+    deactivate RiderDomain
+
+else Database Error
+    activate DataMapper
+    DataMapper -> DB : Execute INSERT with parameters
+    activate DB
+    DataMapper --> RRS : DaoException
+    deactivate DB
+    deactivate DataMapper
+    activate RRS
+    RRS --> API : InternalServiceException
+    activate API
+    API --> UI : 500 Internal Server Error
+    activate UI
+    UI --> Rider : System error message
+    deactivate UI
+    deactivate API
+    deactivate RRS
+
+else Active Ride Conflict Error
+    activate DataMapper
+    DataMapper -> DB : Execute INSERT with parameters
+    activate DB
+    DataMapper --> RRS : ActiveRideException
+    deactivate DB
+    deactivate DataMapper
+    activate RRS
+    RRS --> API : ActiveRideException
+    activate API
+    API --> UI : 400 Bad Request
+    activate UI
+    UI --> Rider : Active ride conflict message
+    deactivate UI
+    deactivate API
+    deactivate RRS
+end
 
 @enduml
