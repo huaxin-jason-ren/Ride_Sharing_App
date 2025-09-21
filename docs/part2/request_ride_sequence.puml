@@ -28,7 +28,15 @@ TF -> TF : parse Bearer token from Authorization header
 TF -> TF : tokenService.readToken(token)
 TF -> UDS : loadUserByUsername(email)
 activate UDS
-UDS -> UDS : load user from database and assign ROLE_RIDER
+UDS -> UserDao : findByEmail(email)
+activate UserDao
+UserDao -> DB : SELECT * FROM users WHERE user_email = ?
+activate DB
+DB --> UserDao : user data
+deactivate DB
+UserDao --> UDS : User object
+deactivate UserDao
+UDS -> UDS : assign ROLE_RIDER authority
 UDS --> TF : UserDetails with ROLE_RIDER authority
 deactivate UDS
 TF -> WSC : check /rider/** requires ROLE_RIDER
@@ -43,6 +51,21 @@ deactivate TF
 == SUCCESS FLOW - Complete Ride Request ==
 API -> API : handleCreate(req, resp)
 API -> API : getCurrentRiderOrFail(resp) - calls currentEmail() and userService.findRiderByEmail()
+API -> API : currentEmail() - extract from SecurityContext
+API -> US : findRiderByEmail(email)
+activate US
+US -> US : findByEmail(email) - calls userDao.findByEmail()
+US -> UserDao : findByEmail(email)
+activate UserDao
+UserDao -> DB : SELECT * FROM users WHERE user_email = ?
+activate DB
+DB --> UserDao : user data
+deactivate DB
+UserDao --> US : User object
+deactivate UserDao
+US -> US : validate user.isRider() and cast to Rider
+US --> API : Rider domain object
+deactivate US
 API -> API : validate parameters (pickup, drop, expectedPriceCents)
 API -> RRS : requestRideNow(riderId, pickup, drop, expectedPrice)
 activate RRS
