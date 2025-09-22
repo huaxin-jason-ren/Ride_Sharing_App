@@ -4,25 +4,38 @@
 
 This document provides documentation of the design patterns and architectural decisions implemented in the 8AM Express ride-sharing application for Part 2 of the Software Design and Architecture course.
 
-**Note:** All PlantUML diagram files are located in `docs/part2/` directory and images are located in `out/docs/part2/`.
-
 ## Design Patterns and Principles
 
 ### Layered Architecture
+Our system is structured with a clear separation of concerns across the following layers:
+- presentation (Web frontend with simple validation logic for required inputs)
+- security filter (Checks token and role validity for protected servlet endpoints)
+- servlets (Checks for parameter validity, eg. no missing inputs, and calls service to process request)
+- service (Acts as a system API that can be called by the servlets. Coordinates interaction between domain models and data mappers)
+- domain model (Encapsulates business logic such as attribute validation/parsing and state transitions)
+- data source (Data mappers or DAOs handle writing and reading from database into domain models)
 
 ### Domain Model Pattern
+Business logic such as validation/parsing and state transitions are encapsulated in the domain models. Does not contain data persistence logic.
 
 ### Identify Field
+We used database generate serial id keys to ensure uniqueness for identity fields. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent guessing of valid ids. 
 
 ### Foreign Key Mapping
+The relationships between the models are stored as foreign keys in the database tables for referential integrity.
 
 ### Inheritance Pattern
+The Single Table Inheritance pattern was chosen for implementing Driver and Rider. There are two reasons for our choice. First, both Driver and Rider share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table. 
 
 ### Data Mapper
+Our data source layer implement Data Mappers through our Data Access Object (DAO) classes for data persistence. Certain business constraints are modelled in database queries for further consistency guarantees, for eg. valid ride state transitions.
 
 ### Authentication and Authorisation
+We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token and role validity before reaching protected servlet endpoints. 
 
 ## Deliverables
+
+**Note:** All PlantUML diagram files are located in `docs/part2/` directory and images are located in `out/docs/part2/`.
 
 ### 1. Class Diagram
 *[To be completed by team member]*
@@ -39,17 +52,4 @@ The following sequence diagram illustrates the implementation and use of the Dat
 
 ![Request Ride Sequence Diagram](https://github.com/SWEN90007-2025-sem2/8AM-Express/blob/main/out/docs/part2/request_ride_sequence/request_ride_sequence.png)
 
-
----
-
-## Conclusion
-
-This documentation demonstrates the successful implementation of key design patterns in the 8AM Express application:
-
-- **Domain Model Pattern**: Rich domain objects with encapsulated business logic
-- **Foreign Key Mapping**: Proper relational mapping with referential integrity
-- **Single Table Inheritance**: Efficient user hierarchy with role-based discrimination
-- **Data Mapper Pattern**: Clean separation between domain logic and persistence
-
-The architecture provides a solid foundation for maintainable, testable, and extensible software that follows established design principles and patterns.
 
