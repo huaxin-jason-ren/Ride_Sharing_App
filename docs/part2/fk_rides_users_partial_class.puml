@@ -68,8 +68,8 @@ enum Status {
      }
 User --> Role
 Ride --> Status
-Driver "1"..>"0..*  " Ride : accepts
-Rider "0..1  "..>"0..*" Ride : creates
+Driver "0..1"..>"0..*  " Ride : accepts
+Rider "1  "..>"0..*" Ride : creates
 
 
 

@@ -21,7 +21,7 @@ object "<<table>>\nrides" as rides {
 }
 
 
-users  "0..1"|o--o{"0..*"  rides : rider_user_id (FK, NOT NULL)
-users  "1"||--o{"0..*"  rides : driver_user_id (FK, nullable)
+users  "1"||--o{"0..*"  rides : rider_user_id (FK, NOT NULL)
+users  "0..1"|o--o{"0..*"  rides : driver_user_id (FK, nullable)
 
 @enduml
