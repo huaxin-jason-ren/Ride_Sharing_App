@@ -1,0 +1,42 @@
+@startuml
+
+top to bottom direction
+
+
+abstract class User {
+        - id: int
+        - name: String
+        - email: String
+        - passwordHash: String
+        - role: Role
+        + getId(): int
+        + getName(): String
+        + getEmail(): String
+        + getPasswordHash(): String
+        + getRole(): Role
+        + isDriver(): boolean
+        + isRider(): boolean
+        + {static} create(name: String, email: String, rawPassword: String, role: Role): User
+        + {static} of(id: int, name: String, email: String, passwordHash: String, role: Role): User
+        + {static} roleFromString(roleStr: String): Role
+    }
+
+class Rider extends User {
+  + requestRide(quote: Quote, wallet: Wallet): Ride
+}
+class Wallet {
+        - userId: int
+        - balanceCents: int
+        + getUserId(): int
+        + getBalanceCents(): int
+        + debitIfEnough(amountCents: int): void
+        + credit(amountCents: int): void
+    }
+
+
+Rider "1 "..>"0..1 " Wallet : checks funds
+
+
+
+
+@enduml

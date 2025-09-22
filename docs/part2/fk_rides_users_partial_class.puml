@@ -1,0 +1,66 @@
+@startuml
+
+top to bottom direction
+
+
+abstract class User {
+        - id: int
+        - name: String
+        - email: String
+        - passwordHash: String
+        - role: Role
+        + getId(): int
+        + getName(): String
+        + getEmail(): String
+        + getPasswordHash(): String
+        + getRole(): Role
+        + isDriver(): boolean
+        + isRider(): boolean
+        + {static} create(name: String, email: String, rawPassword: String, role: Role): User
+        + {static} of(id: int, name: String, email: String, passwordHash: String, role: Role): User
+        + {static} roleFromString(roleStr: String): Role
+    }
+
+class Driver extends User {
+  + canSeeRide(schedule: Schedule, ride: Ride): boolean
+  + acceptRide(schedule: Schedule, ride: Ride): void
+}
+
+class Rider extends User {
+  + requestRide(quote: Quote, wallet: Wallet): Ride
+}
+
+class Ride {
+        - id: int
+        - riderUserId: int
+        - driverUserId: Integer
+        - pickupPostcode: String
+        - dropPostcode: String
+        - scheduledAt: Instant
+        - priceCents: int
+        - status: Status
+        {static} - ALLOWED: Map<Status, Set<Status>>
+        + Ride(id: int, riderUserId: int, driverUserId: Integer, pickupPostcode: String, dropPostcode: String, scheduledAt: Instant, priceCents: int, status: Status)
+        + getId(): int
+        + getRiderUserId(): int
+        + getDriverUserId(): Integer
+        + getPickupPostcode(): String
+        + getDropPostcode(): String
+        + getScheduledAt(): Instant
+        + getPriceCents(): int
+        + getStatus(): Status
+        + acceptByDriver(driverUserId: int): void
+        + enroute(driverId: int): void
+        + complete(rideId: int, driverId: int): void
+        + {static} create(riderUserId: int, pickup: String, drop: String, at: Instant, priceCents: int): Ride
+        - canTransitOrFail(target: Status): void
+        - driverAssignedOrFail(): void
+    }
+
+
+Driver "1"..>"0..*  " Ride : accepts
+Rider "0..1  "..>"0..*" Ride : creates
+
+
+
+@enduml
