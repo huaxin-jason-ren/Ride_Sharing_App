@@ -1,7 +1,11 @@
 @startuml
 
-top to bottom direction
+left to right direction
 
+enum Role {
+        RIDER
+        DRIVER
+}
 
 abstract class User {
         - id: int
@@ -33,7 +37,7 @@ class Wallet {
         + credit(amountCents: int): void
     }
 
-
+User --> Role
 Rider "1 "..>"0..1 " Wallet : checks funds
 
 

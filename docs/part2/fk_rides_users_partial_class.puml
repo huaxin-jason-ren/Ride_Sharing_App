@@ -1,8 +1,11 @@
 @startuml
 
-top to bottom direction
+left to right direction
 
-
+enum Role {
+        RIDER
+        DRIVER
+    }
 abstract class User {
         - id: int
         - name: String
@@ -56,8 +59,15 @@ class Ride {
         - canTransitOrFail(target: Status): void
         - driverAssignedOrFail(): void
     }
-
-
+enum Status {
+         REQUESTED
+         ACCEPTED
+         ENROUTE
+         COMPLETED
+         CANCELLED
+     }
+User --> Role
+Ride --> Status
 Driver "1"..>"0..*  " Ride : accepts
 Rider "0..1  "..>"0..*" Ride : creates
 

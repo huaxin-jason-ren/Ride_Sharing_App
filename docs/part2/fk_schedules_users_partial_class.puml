@@ -1,7 +1,11 @@
 @startuml
 
-top to bottom direction
+left to right direction
 
+enum Role {
+        RIDER
+        DRIVER
+}
 
 abstract class User {
         - id: int
@@ -50,7 +54,7 @@ class Schedule {
         {static} - isAllowedMinute(m: int): boolean
     }
 
-
+User --> Role
 Driver "1"..>"0..1 " Schedule : manages availability
 
 
