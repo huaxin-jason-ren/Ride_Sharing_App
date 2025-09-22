@@ -5,6 +5,8 @@
 This repository contains the project files for **SWEN90007**.
  It includes documentation, source code, and data used for simulations/demonstrations.
 
+ ---
+
 ### Repository Structure
 
 ```
@@ -20,6 +22,8 @@ README.md       # Project overview and details
 ### Deployment Link
 
 https://eightam-express.onrender.com/
+
+---
 
 ### Test Data
 
@@ -38,6 +42,7 @@ https://eightam-express.onrender.com/
 1. **Successful Ride Request:** Login as Sarah Johnson → Request ride
 2. **Insufficient Funds:** Login as Michael Chen → Attempt ride request (will fail due to insufficent balance)
 3. **Driver Acceptance:** Login as David Rodriguez → View and accept available rides
+---
 
 ### Team Members
 
