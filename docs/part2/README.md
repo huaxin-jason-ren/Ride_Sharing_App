@@ -43,8 +43,16 @@ We used Spring Security Framework to implement our authentication and authorizat
 ### 2. Foreign Key Mapping Pattern
 *[To be completed by team member]*
 
-### 3. Inheritance Pattern  
-*[To be completed by team member]*
+### 3. Inheritance Pattern
+The diagrams below show how the Driver and Rider are implemented using Single Table Inheritance pattern.
+
+#### Relational diagram
+![image](https://github.com/user-attachments/assets/961139bd-714f-49dc-8c7e-5833548127ed)
+
+#### Partial diagram
+![image](https://github.com/user-attachments/assets/f20d4353-09f0-4fb7-a617-1920394b6453)
+
+
 
 ### 4. Request Ride Sequence Diagram
 
