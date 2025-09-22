@@ -1,0 +1,12 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+object "<<table>>\nusers" {
+    * user_id : number <<PK, generated>>
+    user_name : text
+    user_email : text
+    user_password : text
+    user_role : text
+}
+
+@enduml

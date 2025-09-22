@@ -1,0 +1,30 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+    abstract class User {
+        - id: int
+        - name: String
+        - email: String
+        - passwordHash: String
+        - role: Role
+        + getId(): int
+        + getName(): String
+        + getEmail(): String
+        + getPasswordHash(): String
+        + getRole(): Role
+        + isDriver(): boolean
+        + isRider(): boolean
+        + {static} create(name: String, email: String, rawPassword: String, role: Role): User
+        + {static} of(id: int, name: String, email: String, passwordHash: String, role: Role): User
+        + {static} roleFromString(roleStr: String): Role
+    }
+
+    class Driver extends User {
+        + canSeeRide(schedule: Schedule, ride: Ride): boolean
+        + acceptRide(schedule: Schedule, ride: Ride): void
+    }
+
+    class Rider extends User {
+        + requestRide(quote: Quote, wallet: Wallet): Ride
+    }
+@enduml
