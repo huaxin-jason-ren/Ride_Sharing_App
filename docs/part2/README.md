@@ -12,11 +12,11 @@ Our system is structured with a clear separation of concerns across the followin
 - security filter (Checks token and role validity for protected servlet endpoints)
 - servlets (Checks for parameter validity, eg. no missing inputs, and calls service to process request)
 - service (Acts as a system API that can be called by the servlets. Coordinates interaction between domain models and data mappers)
-- domain model (Encapsulates business logic such as attribute validation/parsing and state transitions)
+- domain model (Encapsulates business logic such as state and transition validation)
 - data source (Data mappers or DAOs handle writing and reading from database into domain models)
 
 ### Domain Model Pattern
-Business logic such as validation/parsing and state transitions are encapsulated in the domain models. Does not contain data persistence logic.
+Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic.
 
 ### Identify Field
 We used database generate serial id keys to ensure uniqueness for identity fields. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent guessing of valid ids. 
