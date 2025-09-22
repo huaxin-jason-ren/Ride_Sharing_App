@@ -1,0 +1,474 @@
+@startuml SystemClassDiagram
+!theme plain
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam backgroundColor transparent
+
+title "8AM Express - Implemented Class Diagram"
+
+package "Model" #lightblue {
+    enum Role {
+        RIDER
+        DRIVER
+    }
+    enum Status {
+        REQUESTED
+        ACCEPTED
+        ENROUTE
+        COMPLETED
+        CANCELLED
+    }
+    
+    abstract class User {
+        - id: int
+        - name: String
+        - email: String
+        - passwordHash: String
+        - role: Role
+        + getId(): int
+        + getName(): String
+        + getEmail(): String
+        + getPasswordHash(): String
+        + getRole(): Role
+        + isDriver(): boolean
+        + isRider(): boolean
+        + {static} create(name: String, email: String, rawPassword: String, role: Role): User
+        + {static} of(id: int, name: String, email: String, passwordHash: String, role: Role): User
+        + {static} roleFromString(roleStr: String): Role
+    }
+    
+    class Driver extends User {
+        + canSeeRide(schedule: Schedule, ride: Ride): boolean
+        + acceptRide(schedule: Schedule, ride: Ride): void
+    }
+    
+    class Rider extends User {
+        + requestRide(quote: Quote, wallet: Wallet): Ride
+    }
+    
+    class Ride {
+        - id: int
+        - riderUserId: int
+        - driverUserId: Integer
+        - pickupPostcode: String
+        - dropPostcode: String
+        - scheduledAt: Instant
+        - priceCents: int
+        - status: Status
+        {static} - ALLOWED: Map<Status, Set<Status>>
+        + Ride(id: int, riderUserId: int, driverUserId: Integer, pickupPostcode: String, dropPostcode: String, scheduledAt: Instant, priceCents: int, status: Status)
+        + getId(): int
+        + getRiderUserId(): int
+        + getDriverUserId(): Integer
+        + getPickupPostcode(): String
+        + getDropPostcode(): String
+        + getScheduledAt(): Instant
+        + getPriceCents(): int
+        + getStatus(): Status
+        + acceptByDriver(driverUserId: int): void
+        + enroute(driverId: int): void
+        + complete(rideId: int, driverId: int): void
+        + {static} create(riderUserId: int, pickup: String, drop: String, at: Instant, priceCents: int): Ride
+        - canTransitOrFail(target: Status): void
+        - driverAssignedOrFail(): void
+    }
+
+    class Schedule {
+        - driverId: int
+        - timeslots: Map<Integer, Map<Integer, Map<Integer, Boolean>>>
+        {static} - MAPPER: ObjectMapper
+        {static} - DAYS: int[]
+        {static} - HOURS: int[]
+        {static} - MINUTES: int[]
+        + getDriverId(): int
+        + getTimeslotsAsString(): String
+        + setTimeslot(day: int, hour: int, minute: int, value: boolean): void
+        + isAvailable(when: Instant): boolean
+        + isEmpty(): boolean
+        + addTimeslots(day: int, startHour: int, startMin: int, endHour: int, endMin: int): void
+        + removeTimeslots(day: int, startHour: int, startMin: int, endHour: int, endMin: int): void
+        + {static} createBlank(driverId: int): Schedule
+        - setTimeslots(day: int, startHour: int, startMin: int, endHour: int, endMin: int, value: boolean): void
+        {static} - timeslotsToJsonString(t: Map): String
+        {static} - timeslotsFromJsonString(json: String): Map
+        {static} - isValidTimeslots(t: Map): void
+        {static} - isValidTimeRange(day: int, sh: int, sm: int, eh: int, em: int): void
+        {static} - isAllowedMinute(m: int): boolean
+    }
+    
+    class Wallet {
+        - userId: int
+        - balanceCents: int
+        + getUserId(): int
+        + getBalanceCents(): int
+        + debitIfEnough(amountCents: int): void
+        + credit(amountCents: int): void
+    }
+    
+    class Quote {
+        - priceCents: int
+        - pickupPostcode: String
+        - dropPostcode: String
+        - scheduledAt: Instant
+        + getPriceCents(): int
+        + getPickupPostcode(): String
+        + getDropPostcode(): String
+        + getScheduledAt(): Instant
+        + {static} calculate(pickupPostcode: String, dropPostcode: String): Quote
+    }
+    
+    class RideRules {
+        + {static} validatePostcode(p: String): void
+    }
+
+    class TokenDto {
+        - accessToken: String
+        - refreshTokenId: String
+        + getAccessToken(): String
+        + setAccessToken(v: String): void
+        + getRefreshTokenId(): String
+        + setRefreshTokenId(v: String): void
+    }
+
+    class RefreshToken {
+        - id: String
+        - tokenId: String
+        - email: String
+        + getId(): String
+        + setId(v: String): void
+        + getTokenId(): String
+        + setTokenId(v: String): void
+        + getEmail(): String
+        + setEmail(v: String): void
+    }
+}
+
+package "DAO" #lightgray {
+    interface UserDao {
+        + create(user: User): User
+        + findById(id: int): Optional<User>
+        + findByEmail(email: String): Optional<User>
+    }
+    interface RideDao {
+        + insert(ride: Ride): Ride
+        + findById(id: int): Optional<Ride>
+        + findCurrentForRider(riderId: int): Optional<Ride>
+        + findCurrentForDriver(driverId: int): Optional<Ride>
+        + findAvailable(): List<Ride>
+        + assignDriver(rideId: int, driverUserId: int): void
+        + markEnroute(rideId: int, driverUserId: int): void
+        + markCompleted(rideId: int, driverUserId: int): void
+    }
+    interface WalletDao {
+        + findByUserId(userId: int): Optional<Wallet>
+        + ensure(userId: int): void
+        + debitIfEnough(userId: int, amountCents: int): boolean
+        + credit(userId: int, amountCents: int): void
+        + save(wallet: Wallet): void
+    }
+    interface ScheduleDao {
+        + findByDriverId(driverId: int): Optional<Schedule>
+        + updateSchedule(schedule: Schedule): Schedule
+    }
+    interface RefreshTokenDao {
+        + get(id: String): Optional<RefreshToken>
+        + save(t: RefreshToken): void
+        + delete(id: String): void
+        + deleteAllForEmail(email: String): void
+    }
+    
+    class PostgresUserDao implements UserDao {
+        - cp: ConnectionProvider
+        - schema: String
+    }
+    class PostgresRideDao implements RideDao {
+        - cp: ConnectionProvider
+        - schema: String
+    }
+    class PostgresWalletDao implements WalletDao {
+        - cp: ConnectionProvider
+        - schema: String
+    }
+    class PostgresScheduleDao implements ScheduleDao {
+        - connectionProvider: ConnectionProvider
+    }
+    class PostgresRefreshTokenDao implements RefreshTokenDao {
+        - cp: ConnectionProvider
+        - schema: String
+    }
+    
+    class ConnectionProvider {
+        - url: String
+        - username: String
+        - password: String
+        - connectionPool: BlockingDeque<Connection>
+        + {static} loadFromEnv(): ConnectionProvider
+        + init(): void
+        ~ nextConnection(): Connection
+        ~ releaseConnection(c: Connection): void
+        + shutdown(): void
+    }
+}
+
+package "Service" #lightcyan {
+    class UserService {
+        - userDao: UserDao
+        + register(name: String, email: String, rawPassword: String, role: Role): User
+        + findByEmail(email: String): User
+        + findDriverByEmail(email: String): Driver
+        + findRiderByEmail(email: String): Rider
+        + findById(id: int): User
+        + findDriverById(id: int): Driver
+        + findRiderById(id: int): Rider
+    }
+    class TokenService {
+        - dao: RefreshTokenDao
+        - issuer: String
+        - ttlSeconds: long
+        - secret: String
+        - key: SecretKey
+        + readToken(jwt: String): UsernamePasswordAuthenticationToken
+        + createToken(user: UserDetails): TokenDto
+        + refresh(accessToken: String, refreshId: String): TokenDto
+        + logout(email: String): void
+        - generate(email: String, authorities: Collection<GrantedAuthority>): TokenDto
+        - key(): SecretKey
+        - parser(): JwtParser
+        - toAuthorities(c: Claims): Collection<GrantedAuthority>
+    }
+    class WalletService {
+        - dao: WalletDao
+        + findByUserId(userId: int): Wallet
+        + debitIfEnough(userId: int, amountCents: int): boolean
+        + credit(userId: int, amountCents: int): void
+    }
+    class ScheduleService {
+        - dao: ScheduleDao
+        + findByDriverId(driverId: int): Schedule
+        + addTimeslots(driverId: int, day: int, sh: int, sm: int, eh: int, em: int): Schedule
+        + removeTimeslots(driverId: int, day: int, sh: int, sm: int, eh: int, em: int): Schedule
+        + clear(driverId: int): Schedule
+    }
+    class RiderRideService {
+        - rideDao: RideDao
+        - userService: UserService
+        - walletService: WalletService
+        + quote(pickupPostcode: String, dropPostcode: String): Quote
+        + requestRideNow(riderId: int, pickupPostcode: String, dropPostcode: String, expectedPriceCents: int): Ride
+        + getCurrent(riderId: int): Optional<Ride>
+    }
+    class DriverRideService {
+        - rideDao: RideDao
+        - scheduleService: ScheduleService
+        - userService: UserService
+        + listAvailable(driverId: int): List<Ride>
+        + accept(rideId: int, driverId: int): Ride
+        + getCurrent(driverId: int): Optional<Ride>
+        - findById(rideId: int): Ride
+    }
+}
+
+package "API" #lightgreen {
+    abstract class BaseResource {
+        # mapper: ObjectMapper
+        + init(config: ServletConfig): void
+        + writeJson(resp: HttpServletResponse, status: int, body: Object): void
+        + path(req: HttpServletRequest): String
+        + currentEmail(): String
+        + badRequest(resp: HttpServletResponse, msg: String): void
+        + notFound(resp: HttpServletResponse): void
+        + unauthorized(resp: HttpServletResponse, why: String): void
+        + forbidden(resp: HttpServletResponse, why: String): void
+        + conflict(resp: HttpServletResponse, msg: String): void
+        + methodNotAllowed(resp: HttpServletResponse): void
+        + serverError(resp: HttpServletResponse, msg: String): void
+    }
+    class AuthResource extends BaseResource {
+        - userService: UserService
+        - tokenService: TokenService
+        - authenticationManager: AuthenticationManager
+        - COOKIE_REFRESH: String
+        - COOKIES_TTL: String
+        - COOKIES_DOMAIN: String
+        - COOKIES_SECURE: String
+        + init(config: ServletConfig): void
+        + doPost(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleLogin(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleRefresh(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleLogout(req: HttpServletRequest, resp: HttpServletResponse): void
+        - addRefreshCookie(resp: HttpServletResponse, refreshId: String, ctxPath: String): void
+        - clearRefreshCookie(resp: HttpServletResponse, ctxPath: String): void
+        - readRefreshCookie(req: HttpServletRequest): Optional<String>
+    }
+    class UserResource extends BaseResource {
+        - userService: UserService
+        + init(config: ServletConfig): void
+        + doPost(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleRegister(req: HttpServletRequest, resp: HttpServletResponse): void
+    }
+    class RiderRideResource extends BaseResource {
+        - rideService: RiderRideService
+        - userService: UserService
+        + init(config: ServletConfig): void
+        + doPost(req: HttpServletRequest, resp: HttpServletResponse): void
+        + doGet(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleQuote(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleCreate(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleCurrent(req: HttpServletRequest, resp: HttpServletResponse): void
+        - getCurrentRiderOrFail(resp: HttpServletResponse): Rider
+    }
+    class DriverRideResource extends BaseResource {
+        - driverService: DriverRideService
+        - userService: UserService
+        + init(config: ServletConfig): void
+        + doGet(req: HttpServletRequest, resp: HttpServletResponse): void
+        + doPost(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleListAvailable(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleCurrent(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleAccept(req: HttpServletRequest, resp: HttpServletResponse): void
+        - getCurrentDriverOrFail(resp: HttpServletResponse): Driver
+    }
+    class ScheduleResource extends BaseResource {
+        - scheduleService: ScheduleService
+        - mapper: ObjectMapper
+        - userService: UserService
+        + init(): void
+        + doGet(req: HttpServletRequest, resp: HttpServletResponse): void
+        + doPost(req: HttpServletRequest, resp: HttpServletResponse): void
+        + doDelete(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleGetSchedule(resp: HttpServletResponse): void
+        - handleAddTimeslot(req: HttpServletRequest, resp: HttpServletResponse): void
+        - handleClear(resp: HttpServletResponse): void
+        - getCurrentDriverOrFail(resp: HttpServletResponse): Driver
+    }
+    
+}
+
+package "Context" #wheat {
+    class DatabaseConnectionProviderContextListener {
+        + CONNECTION_PROVIDER: String
+        + contextInitialized(sce: ServletContextEvent): void
+        + contextDestroyed(sce: ServletContextEvent): void
+        + {static} initConnectionProvider(sce: ServletContextEvent): ConnectionProvider
+    }
+    class ObjectMapperContextListener {
+        + MAPPER: String
+        + contextInitialized(sce: ServletContextEvent): void
+    }
+    class TokenServiceContextListener {
+        + TOKEN_SERVICE: String
+        + contextInitialized(sce: ServletContextEvent): void
+    }
+    class UserServiceContextListener {
+        + USER_SERVICE: String
+        + contextInitialized(sce: ServletContextEvent): void
+    }
+    class DriverRideServiceContextListener {
+        + DRIVER_RIDE_SERVICE: String
+        + contextInitialized(sce: ServletContextEvent): void
+    }
+    class RiderRideServiceContextListener {
+        + RIDER_RIDE_SERVICE: String
+        + contextInitialized(sce: ServletContextEvent): void
+    }
+    class ScheduleServiceContextListener {
+        + SCHEDULE_SERVICE: String
+        + contextInitialized(sce: ServletContextEvent): void
+    }
+}
+
+package "Security" #thistle {
+    class WebSecurityConfig {
+        - PROPERTY_CORS_ORIGINS_UI: String
+        - PROTECTED_URLS: RequestMatcher
+        + passwordEncoder(): PasswordEncoder
+        + userDetailsService(cp: ConnectionProvider): UserDetailsService
+        + authenticationManager(http: HttpSecurity, uds: UserDetailsService, enc: PasswordEncoder): AuthenticationManager
+        + tokenService(dao: RefreshTokenDao): TokenService
+        + securityFilterChain(http: HttpSecurity, authenticationEntryPoint: AuthenticationEntryPoint, tokenAuthenticationFilter: TokenAuthenticationFilter): SecurityFilterChain
+        + refreshTokenDao(cp: ConnectionProvider): RefreshTokenDao
+        + connectionProvider(): ConnectionProvider
+        + corsConfigurationSource(): CorsConfigurationSource
+        + authenticationEntryPoint(): AuthenticationEntryPoint
+        + tokenAuthenticationFilter(ts: TokenService, uds: UserDetailsService): TokenAuthenticationFilter
+    }
+    class TokenAuthenticationFilter {
+        - BEARER: Pattern
+        - requiresAuth: RequestMatcher
+        - tokenService: TokenService
+        - userDetailsService: UserDetailsService
+        + doFilterInternal(req: HttpServletRequest, resp: HttpServletResponse, chain: FilterChain): void
+    }
+    class SecurityWebApplicationInitializer {
+        + SecurityWebApplicationInitializer()
+    }
+}
+
+ 
+
+' Inheritance (internal only)
+User <|-- Driver
+User <|-- Rider
+
+' Key associations
+User --> Role
+Ride --> Status
+
+' Service dependencies
+UserService --> UserDao
+TokenService --> RefreshTokenDao
+WalletService --> WalletDao
+ScheduleService --> ScheduleDao
+RiderRideService --> RideDao
+RiderRideService --> UserService
+RiderRideService --> WalletService
+DriverRideService --> RideDao
+DriverRideService --> ScheduleService
+DriverRideService --> UserService
+
+' API -> Service
+AuthResource --> TokenService
+AuthResource --> UserService
+UserResource --> UserService
+RiderRideResource --> RiderRideService
+DriverRideResource --> DriverRideService
+ScheduleResource --> ScheduleService
+
+' DAO implementations use ConnectionProvider
+PostgresUserDao --> ConnectionProvider
+PostgresRideDao --> ConnectionProvider
+PostgresWalletDao --> ConnectionProvider
+PostgresScheduleDao --> ConnectionProvider
+PostgresRefreshTokenDao --> ConnectionProvider
+
+' Context wiring
+DatabaseConnectionProviderContextListener --> ConnectionProvider
+UserServiceContextListener --> PostgresUserDao
+UserServiceContextListener --> UserService
+TokenServiceContextListener --> PostgresRefreshTokenDao
+TokenServiceContextListener --> TokenService
+DriverRideServiceContextListener --> PostgresRideDao
+DriverRideServiceContextListener --> PostgresScheduleDao
+DriverRideServiceContextListener --> ScheduleService
+DriverRideServiceContextListener --> PostgresUserDao
+DriverRideServiceContextListener --> UserService
+RiderRideServiceContextListener --> PostgresRideDao
+RiderRideServiceContextListener --> PostgresWalletDao
+RiderRideServiceContextListener --> WalletService
+RiderRideServiceContextListener --> PostgresUserDao
+RiderRideServiceContextListener --> UserService
+ScheduleServiceContextListener --> PostgresScheduleDao
+ScheduleServiceContextListener --> ScheduleService
+
+' Security wiring
+WebSecurityConfig --> TokenService
+WebSecurityConfig --> RefreshTokenDao
+WebSecurityConfig --> ConnectionProvider
+TokenAuthenticationFilter --> TokenService
+SecurityWebApplicationInitializer --> WebSecurityConfig
+
+ 
+
+@enduml
+
