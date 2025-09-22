@@ -25,13 +25,13 @@ We used database generate serial id keys for faster performance and storage effi
 The relationships between the models are stored as foreign keys in the database tables for referential integrity.
 
 ### Inheritance Pattern
-The Single Table Inheritance pattern was chosen for implementing Driver and Rider. There are two reasons for our choice. First, both Driver and Rider share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table. 
+The Single Table Inheritance pattern was chosen for implementing Driver and Rider. There are two reasons for our choice. First, both Driver and Rider share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table.
 
 ### Data Mapper
 Our data source layer implement Data Mappers through our Data Access Object (DAO) classes for data persistence. Certain business constraints are modelled in database queries for further consistency guarantees, for eg. valid ride state transitions.
 
 ### Authentication and Authorisation
-We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token validity and enforces role-based access control before reaching protected servlet endpoints. The JWT tokens are stored in database to allow session invalidation, in the event that a token is known to be compromised. 
+We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token validity and enforces role-based access control before reaching protected servlet endpoints. The JWT tokens are stored in database to allow session invalidation, in the event that a token is known to be compromised.
 
 ## Deliverables
 
