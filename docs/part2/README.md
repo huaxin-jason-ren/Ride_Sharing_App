@@ -16,22 +16,22 @@ Our system is structured with a clear separation of concerns across the followin
 - data source (Data mappers or DAOs handle writing and reading from database into domain models)
 
 ### Domain Model Pattern
-Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic.
+Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic. For eg, Ride.acceptByDriver() ensures that Ride is in REQUESTED state before allowing it to be accepted by driver.
 
 ### Identify Field
-We used database generate serial id keys to ensure uniqueness for identity fields. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent guessing of valid ids. 
+We used database generate serial id keys for faster performance and storage efficiency: integer comparisons and indexing are faster than string-based ids. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent enumeration attacks as these tokens are exposed to the frontend. The unpredictability of UUIDs makes it computationally infeasible to guess valid token IDs.
 
 ### Foreign Key Mapping
 The relationships between the models are stored as foreign keys in the database tables for referential integrity.
 
 ### Inheritance Pattern
-The Single Table Inheritance pattern was chosen for implementing Driver and Rider. There are two reasons for our choice. First, both Driver and Rider share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table. 
+The Single Table Inheritance pattern was chosen for implementing Driver and Rider. There are two reasons for our choice. First, both Driver and Rider share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table.
 
 ### Data Mapper
 Our data source layer implement Data Mappers through our Data Access Object (DAO) classes for data persistence. Certain business constraints are modelled in database queries for further consistency guarantees, for eg. valid ride state transitions.
 
 ### Authentication and Authorisation
-We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token and role validity before reaching protected servlet endpoints. 
+We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token validity and enforces role-based access control before reaching protected servlet endpoints. The JWT tokens are stored in database to allow session invalidation, in the event that a token is known to be compromised.
 
 ## Deliverables
 
@@ -43,8 +43,18 @@ We used Spring Security Framework to implement our authentication and authorizat
 ### 2. Foreign Key Mapping Pattern
 *[To be completed by team member]*
 
-### 3. Inheritance Pattern  
-*[To be completed by team member]*
+### 3. Inheritance Pattern
+The diagrams below show how the Driver and Rider are implemented using Single Table Inheritance pattern.
+
+#### Relational diagram
+<img width="274" height="147" alt="inheritance" src="https://github.com/user-attachments/assets/3d506eac-fe5e-439b-8f65-74655e6f4baf" />
+
+
+#### Partial diagram
+<img width="767" height="449" alt="partial_user_class_diagram" src="https://github.com/user-attachments/assets/f50f29c4-215c-42b5-b3f0-4b831cdecb2c" />
+
+
+
 
 ### 4. Request Ride Sequence Diagram
 
