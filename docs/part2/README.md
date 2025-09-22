@@ -16,16 +16,16 @@ Our system is structured with a clear separation of concerns across the followin
 - data source (Data mappers or DAOs handle writing and reading from database into domain models)
 
 ### Domain Model Pattern
-Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic. For eg, Ride.acceptByDriver() ensures that Ride is in REQUESTED state before allowing it to be accepted by driver.
+Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic. For eg, `Ride.acceptByDriver()` ensures that `Ride` is in `REQUESTED` state before allowing it to be accepted by driver.
 
 ### Identify Field
 We used database table generated serial id keys for faster performance and storage efficiency: integer comparisons and indexing are faster than string-based ids. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent enumeration attacks as these tokens are exposed to the frontend. The unpredictability of UUIDs makes it computationally infeasible to guess valid token IDs.
 
 ### Foreign Key Mapping
-The relationships between the models are stored as foreign keys in the database tables for referential integrity.
+Object references are stored as foreign keys in models for simplicity and separation of concerns. Storing object references directly either requires lazy loading, which is complicated to implement, or loading all references up front, which is wasteful since not all references may be required. Instead, our design explicitly loads required references at the service layer and pass them into model methods when domain logic requies them. For example, the `Rider.requestRide` method accepts a `Wallet` object to ensure sufficient balance before return a new ride object. This strikes a balance between efficient data handling and enforcing domain invariants
 
 ### Inheritance Pattern
-The Single Table Inheritance pattern was chosen for implementing Driver and Rider. There are two reasons for our choice. First, both Driver and Rider share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table.
+The Single Table Inheritance pattern was chosen for implementing `Driver` and `Rider`. There are two reasons for our choice. First, both `Driver` and `Rider` share the same exact attributes, which means there are no wasted columns. Second, enforcing the email uniqueness constraint is simpler and faster with an index on a single table.
 
 ### Data Mapper
 Our data source layer implement Data Mappers through our Data Access Object (DAO) classes for data persistence. Certain business constraints are modelled in database queries for further consistency guarantees, for eg. valid ride state transitions.
