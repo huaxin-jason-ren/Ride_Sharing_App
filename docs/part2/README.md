@@ -16,10 +16,10 @@ Our system is structured with a clear separation of concerns across the followin
 - data source (Data mappers or DAOs handle writing and reading from database into domain models)
 
 ### Domain Model Pattern
-Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic.
+Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic. For eg, Ride.acceptByDriver() ensures that Ride is in REQUESTED state before allowing it to be accepted by driver.
 
 ### Identify Field
-We used database generate serial id keys to ensure uniqueness for identity fields. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent guessing of valid ids. 
+We used database generate serial id keys for faster performance and storage efficiency: integer comparisons and indexing are faster than string-based ids. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent enumeration attacks as these tokens are exposed to the frontend. The unpredictability of UUIDs makes it computationally infeasible to guess valid token IDs.
 
 ### Foreign Key Mapping
 The relationships between the models are stored as foreign keys in the database tables for referential integrity.
@@ -31,7 +31,7 @@ The Single Table Inheritance pattern was chosen for implementing Driver and Ride
 Our data source layer implement Data Mappers through our Data Access Object (DAO) classes for data persistence. Certain business constraints are modelled in database queries for further consistency guarantees, for eg. valid ride state transitions.
 
 ### Authentication and Authorisation
-We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token and role validity before reaching protected servlet endpoints. 
+We used Spring Security Framework to implement our authentication and authorization features, using JWT tokens. All frontend requests pass through a `TokenAuthenticationFilter` that checks for token validity and enforces role-based access control before reaching protected servlet endpoints. The JWT tokens are stored in database to allow session invalidation, in the event that a token is known to be compromised. 
 
 ## Deliverables
 
