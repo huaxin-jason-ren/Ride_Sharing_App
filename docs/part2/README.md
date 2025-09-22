@@ -4,6 +4,9 @@
 
 This document provides documentation of the design patterns and architectural decisions implemented in the 8AM Express ride-sharing application for Part 2 of the Software Design and Architecture course.
 
+- [Design Patterns and Principles](https://github.com/SWEN90007-2025-sem2/8AM-Express/tree/main/docs/part2#design-patterns-and-principles)
+- [Deliverables](https://github.com/SWEN90007-2025-sem2/8AM-Express/tree/main/docs/part2#deliverables)
+
 ## Design Patterns and Principles
 
 ### Layered Architecture
@@ -18,7 +21,7 @@ Our system is structured with a clear separation of concerns across the followin
 ### Domain Model Pattern
 Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic. For eg, `Ride.acceptByDriver()` ensures that `Ride` is in `REQUESTED` state before allowing it to be accepted by driver.
 
-### Identify Field
+### Identity Field
 We used database table generated serial id keys for faster performance and storage efficiency: integer comparisons and indexing are faster than string-based ids. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent enumeration attacks as these tokens are exposed to the frontend. The unpredictability of UUIDs makes it computationally infeasible to guess valid token IDs.
 
 ### Foreign Key Mapping
