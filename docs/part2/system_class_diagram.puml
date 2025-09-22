@@ -4,8 +4,11 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam backgroundColor transparent
+skinparam classFontSize 9
+skinparam packageFontSize 11
+skinparam arrowThickness 1
 
-title "8AM Express - Implemented Class Diagram"
+title "8AM Express - System Architecture\n(Model-Centered Design)"
 
 package "Model" #lightblue {
     enum Role {
@@ -468,7 +471,116 @@ WebSecurityConfig --> ConnectionProvider
 TokenAuthenticationFilter --> TokenService
 SecurityWebApplicationInitializer --> WebSecurityConfig
 
- 
+' ===== MODEL USAGE RELATIONSHIPS =====
+' DAO classes use Model classes
+PostgresUserDao ..> User : creates/returns
+PostgresUserDao ..> Driver : creates/returns
+PostgresUserDao ..> Rider : creates/returns
+PostgresRideDao ..> Ride : creates/returns
+PostgresWalletDao ..> Wallet : creates/returns
+PostgresScheduleDao ..> Schedule : creates/returns
+PostgresRefreshTokenDao ..> RefreshToken : creates/returns
+
+' Service classes use Model classes
+UserService ..> User : manages
+UserService ..> Driver : manages
+UserService ..> Rider : manages
+TokenService ..> User : uses
+TokenService ..> TokenDto : creates
+WalletService ..> Wallet : manages
+ScheduleService ..> Schedule : manages
+RiderRideService ..> Ride : creates
+RiderRideService ..> Quote : creates
+RiderRideService ..> Wallet : checks funds
+RiderRideService ..> Rider : uses
+DriverRideService ..> Ride : manages
+DriverRideService ..> Schedule : checks availability
+DriverRideService ..> Driver : uses
+
+' API classes use Model classes
+AuthResource ..> User : authenticates
+UserResource ..> User : registers
+RiderRideResource ..> Ride : manages
+RiderRideResource ..> Quote : requests
+RiderRideResource ..> Rider : uses
+DriverRideResource ..> Ride : manages
+DriverRideResource ..> Driver : uses
+ScheduleResource ..> Schedule : manages
+ScheduleResource ..> Driver : uses
+
+' Domain logic relationships
+Driver ..> Schedule : manages availability
+Driver ..> Ride : accepts
+Rider ..> Quote : requests
+Rider ..> Wallet : checks funds
+Rider ..> Ride : creates
+
+' ===== LAYOUT POSITIONING =====
+' Create a hub-and-spoke layout with Model as the center
+' Position layers around the Model layer
+DAO -[hidden]-> Model
+Model -[hidden]-> Service
+Service -[hidden]-> API
+Model -[hidden]-> Security
+Model -[hidden]-> Context
+
+' Arrange Model classes in a logical flow
+User -[hidden]-> Driver
+Driver -[hidden]-> Rider
+Ride -[hidden]-> Schedule
+Wallet -[hidden]-> Quote
+Quote -[hidden]-> RideRules
+
+' Group DAO classes
+PostgresUserDao -[hidden]-> PostgresRideDao
+PostgresRideDao -[hidden]-> PostgresWalletDao
+PostgresWalletDao -[hidden]-> PostgresScheduleDao
+PostgresScheduleDao -[hidden]-> PostgresRefreshTokenDao
+
+' Group Service classes
+UserService -[hidden]-> TokenService
+TokenService -[hidden]-> WalletService
+WalletService -[hidden]-> ScheduleService
+ScheduleService -[hidden]-> RiderRideService
+RiderRideService -[hidden]-> DriverRideService
+
+' Group API classes
+AuthResource -[hidden]-> UserResource
+UserResource -[hidden]-> RiderRideResource
+RiderRideResource -[hidden]-> DriverRideResource
+DriverRideResource -[hidden]-> ScheduleResource
+
+' Group Security classes
+WebSecurityConfig -[hidden]-> TokenAuthenticationFilter
+TokenAuthenticationFilter -[hidden]-> SecurityWebApplicationInitializer
+
+' Group Context classes
+DatabaseConnectionProviderContextListener -[hidden]-> ObjectMapperContextListener
+ObjectMapperContextListener -[hidden]-> TokenServiceContextListener
+TokenServiceContextListener -[hidden]-> UserServiceContextListener
+UserServiceContextListener -[hidden]-> DriverRideServiceContextListener
+DriverRideServiceContextListener -[hidden]-> RiderRideServiceContextListener
+RiderRideServiceContextListener -[hidden]-> ScheduleServiceContextListener
+
+' Additional positioning for better visual flow
+' Create vertical spacing between layers
+DAO -[hidden]-> Service
+Service -[hidden]-> Security
+Security -[hidden]-> Context
+
+' Create horizontal spacing within layers
+' Model layer horizontal flow
+User -[hidden]-> Ride
+Ride -[hidden]-> Wallet
+Wallet -[hidden]-> TokenDto
+
+' DAO layer horizontal flow  
+UserDao -[hidden]-> RideDao
+RideDao -[hidden]-> WalletDao
+WalletDao -[hidden]-> ScheduleDao
+
+' Service layer horizontal flow
+UserService -[hidden]-> WalletService
+WalletService -[hidden]-> ScheduleService
 
 @enduml
-
