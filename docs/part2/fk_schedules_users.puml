@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+object "<<table>>\nusers" as users {
+  * user_id        : number <<PK, generated>>
+  user_name        : text
+  user_email       : text
+  user_password    : text
+  user_role        : text
+}
+
+object "<<table>>\nschedules" as schedules {
+  * driver_id      : number <<PK, FK to users.user_id>>
+  timeslots_json   : text
+}
+
+users "1"||--o|"0..1  " schedules : driver_id (FK)
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+object "<<table>>\nusers" as users {
+  * user_id        : number <<PK, generated>>
+  user_name        : text
+  user_email       : text
+  user_password    : text
+  user_role        : text
+}
+
+object "<<table>>\nwallets" as wallets {
+  * user_id        : number <<PK, FK to users.user_id>>
+  balance_cents    : number
+}
+
+users "1"||--o| "0..1  "wallets : user_id (PK/FK)
+@enduml
