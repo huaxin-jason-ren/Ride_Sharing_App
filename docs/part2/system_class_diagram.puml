@@ -3,12 +3,13 @@
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam backgroundColor transparent
 skinparam classFontSize 9
 skinparam packageFontSize 11
 skinparam arrowThickness 1
+skinparam ranksep 50
+skinparam nodesep 30
 
-title "8AM Express - System Architecture\n(Model-Centered Design)"
+title "8AM Express - Class Diagram"
 
 package "Model" #lightblue {
     enum Role {
@@ -447,6 +448,8 @@ PostgresRefreshTokenDao --> ConnectionProvider
 
 ' Context wiring
 DatabaseConnectionProviderContextListener --> ConnectionProvider
+ObjectMapperContextListener --> BaseResource : provides ObjectMapper
+ObjectMapperContextListener --> ScheduleResource : provides ObjectMapper
 UserServiceContextListener --> PostgresUserDao
 UserServiceContextListener --> UserService
 TokenServiceContextListener --> PostgresRefreshTokenDao
@@ -456,11 +459,13 @@ DriverRideServiceContextListener --> PostgresScheduleDao
 DriverRideServiceContextListener --> ScheduleService
 DriverRideServiceContextListener --> PostgresUserDao
 DriverRideServiceContextListener --> UserService
+DriverRideServiceContextListener --> DriverRideService
 RiderRideServiceContextListener --> PostgresRideDao
 RiderRideServiceContextListener --> PostgresWalletDao
 RiderRideServiceContextListener --> WalletService
 RiderRideServiceContextListener --> PostgresUserDao
 RiderRideServiceContextListener --> UserService
+RiderRideServiceContextListener --> RiderRideService
 ScheduleServiceContextListener --> PostgresScheduleDao
 ScheduleServiceContextListener --> ScheduleService
 
@@ -514,6 +519,10 @@ Driver ..> Ride : accepts
 Rider ..> Quote : requests
 Rider ..> Wallet : checks funds
 Rider ..> Ride : creates
+
+' RideRules usage
+Ride ..> RideRules : validates postcodes
+Quote ..> RideRules : validates postcodes
 
 ' ===== LAYOUT POSITIONING =====
 ' Create a hub-and-spoke layout with Model as the center
@@ -572,15 +581,12 @@ Security -[hidden]-> Context
 ' Model layer horizontal flow
 User -[hidden]-> Ride
 Ride -[hidden]-> Wallet
-Wallet -[hidden]-> TokenDto
 
 ' DAO layer horizontal flow  
 UserDao -[hidden]-> RideDao
 RideDao -[hidden]-> WalletDao
-WalletDao -[hidden]-> ScheduleDao
 
 ' Service layer horizontal flow
 UserService -[hidden]-> WalletService
-WalletService -[hidden]-> ScheduleService
 
 @enduml
