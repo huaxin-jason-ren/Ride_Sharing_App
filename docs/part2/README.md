@@ -19,7 +19,7 @@ Our system is structured with a clear separation of concerns across the followin
 Business logic such as state and transition validation are encapsulated in the domain models. Does not contain data persistence logic. For eg, Ride.acceptByDriver() ensures that Ride is in REQUESTED state before allowing it to be accepted by driver.
 
 ### Identify Field
-We used database generate serial id keys for faster performance and storage efficiency: integer comparisons and indexing are faster than string-based ids. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent enumeration attacks as these tokens are exposed to the frontend. The unpredictability of UUIDs makes it computationally infeasible to guess valid token IDs.
+We used database table generated serial id keys for faster performance and storage efficiency: integer comparisons and indexing are faster than string-based ids. The only exception is the refresh token id, which uses UUID. This is a security measure to prevent enumeration attacks as these tokens are exposed to the frontend. The unpredictability of UUIDs makes it computationally infeasible to guess valid token IDs.
 
 ### Foreign Key Mapping
 The relationships between the models are stored as foreign keys in the database tables for referential integrity.
