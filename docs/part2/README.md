@@ -47,10 +47,12 @@ We used Spring Security Framework to implement our authentication and authorizat
 The diagrams below show how the Driver and Rider are implemented using Single Table Inheritance pattern.
 
 #### Relational diagram
-![image](https://github.com/user-attachments/assets/961139bd-714f-49dc-8c7e-5833548127ed)
+<img width="274" height="147" alt="inheritance" src="https://github.com/user-attachments/assets/3d506eac-fe5e-439b-8f65-74655e6f4baf" />
+
 
 #### Partial diagram
-![image](https://github.com/user-attachments/assets/f20d4353-09f0-4fb7-a617-1920394b6453)
+<img width="767" height="449" alt="partial_user_class_diagram" src="https://github.com/user-attachments/assets/f50f29c4-215c-42b5-b3f0-4b831cdecb2c" />
+
 
 
 
