@@ -1,16 +1,16 @@
 package com.unimelb.swen90007.reactexampleapi.dao;
 
-import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
-
 import java.util.Optional;
+import java.sql.Connection;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 
-public interface WalletDao {
-    Optional<Wallet> findByUserId(int userId) throws DaoException;
-    void ensure(int userId) throws DaoException; // create if absent (balance 0)
-    boolean debitIfEnough(int userId, int amountCents) throws DaoException; // atomic: returns true if debited
-    void credit(int userId, int amountCents) throws DaoException; // add funds
-    void save(Wallet wallet) throws DaoException; // persist updated domain object
+public interface WalletDao extends DaoInterface<Wallet> {
+    public static WalletDao getInstance() {
+        return PostgresWalletDao.getInstance();
+    }
+
+    Optional<Wallet> findByUserId(Connection conn, int userId) throws DaoException;
 }
 
 

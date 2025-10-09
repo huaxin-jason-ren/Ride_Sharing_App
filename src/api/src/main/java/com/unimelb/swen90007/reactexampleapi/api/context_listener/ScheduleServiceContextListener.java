@@ -1,8 +1,5 @@
 package com.unimelb.swen90007.reactexampleapi.api.context_listener;
 
-import com.unimelb.swen90007.reactexampleapi.dao.ConnectionProvider;
-import com.unimelb.swen90007.reactexampleapi.dao.PostgresScheduleDao;
-import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -31,11 +28,6 @@ public class ScheduleServiceContextListener implements ServletContextListener {
      */
     @Override
     public void contextInitialized(ServletContextEvent sce) {
-        ConnectionProvider cp = DatabaseConnectionProviderContextListener.initConnectionProvider(sce);
-
-        ScheduleDao dao = new PostgresScheduleDao(cp);
-        var service = new ScheduleService(dao);
-
-        sce.getServletContext().setAttribute(SCHEDULE_SERVICE, service);
+        sce.getServletContext().setAttribute(SCHEDULE_SERVICE, new ScheduleService());
     }
 }

@@ -26,6 +26,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.sql.Connection;
 import java.util.Arrays;
 import java.util.List;
 
@@ -53,14 +54,11 @@ public class WebSecurityConfig {
     // Login identifier is email (not username)
     @Bean
     public UserDetailsService userDetailsService(ConnectionProvider cp) {
-        UserDao userDao = new PostgresUserDao(cp);
-
-
         return  email -> {
-
+            Connection conn = cp.nextConnection();
             try {
                 // the system login name is email
-                var opt = userDao.findByEmail( email);
+                var opt = UserDao.getInstance().findByEmail(conn, email);
                 var u = opt.orElseThrow(() -> new UsernameNotFoundException("user not found"));
 
                 var roles = switch (u.getRole()) {
@@ -75,6 +73,8 @@ public class WebSecurityConfig {
                         .build();
             } catch (DaoException e) {
                 throw new RuntimeException(e);
+            } finally {
+                cp.releaseConnection(conn);
             }
         };
     }

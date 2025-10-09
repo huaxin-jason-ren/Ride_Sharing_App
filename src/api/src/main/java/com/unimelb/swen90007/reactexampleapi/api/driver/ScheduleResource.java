@@ -8,9 +8,9 @@ import com.unimelb.swen90007.reactexampleapi.api.context_listener.UserServiceCon
 import com.unimelb.swen90007.reactexampleapi.api.exception.ForbiddenException;
 import com.unimelb.swen90007.reactexampleapi.api.exception.InvalidParameterException;
 import com.unimelb.swen90007.reactexampleapi.api.exception.UnauthorizedException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
 import com.unimelb.swen90007.reactexampleapi.service.ScheduleService;
 import com.unimelb.swen90007.reactexampleapi.model.Driver;
-import com.unimelb.swen90007.reactexampleapi.model.User;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidTimeRangeException;
 import com.unimelb.swen90007.reactexampleapi.service.UserService;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
@@ -119,6 +119,8 @@ public class ScheduleResource extends BaseResource  {
      * 400: { "error": "<validation message>" }
      * 401: { "error": "Unauthorized", "detail": "Missing or invalid access token" }
      * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
+     * 409: { "error": "Version mismatch" }
+     * 500: { "error": "Add timeslots failed" }
      */
     private void handleAddTimeslot(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
@@ -148,6 +150,8 @@ public class ScheduleResource extends BaseResource  {
             forbidden(resp, e.getMessage());
         } catch (InvalidParameterException | InvalidTimeRangeException e) {
             badRequest(resp, e.getMessage());
+        } catch (VersionMismatchedException e) {
+            conflict(resp, e.getMessage());
         } catch (InternalServiceException e) {
             serverError(resp, "Add timeslots failed");
         }
@@ -160,6 +164,11 @@ public class ScheduleResource extends BaseResource  {
      *
      * 200 Response JSON:
      *   { "timeslots": [] }
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing or invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
+     * 409: { "error": "Version mismatch" }
+     * 500: { "error": "Clear schedule failed" }
      */
     private void handleClear(HttpServletResponse resp) throws IOException {
         try {
@@ -171,6 +180,8 @@ public class ScheduleResource extends BaseResource  {
             unauthorized(resp, e.getMessage());
         } catch (ForbiddenException | UserNotFoundException e) {
             forbidden(resp, e.getMessage());
+        } catch (VersionMismatchedException e) {
+            conflict(resp, e.getMessage());
         } catch (InternalServiceException e) {
             serverError(resp, "Clear schedule failed");
         }
@@ -182,11 +193,7 @@ public class ScheduleResource extends BaseResource  {
             throw new UnauthorizedException("Missing or invalid access token");
         }
 
-        final User user = userService.findByEmail(email);
-        if (user.getRole() != User.Role.DRIVER) {
-            throw new ForbiddenException("Requires DRIVER role");
-        }
-        return (Driver) user;
+        return userService.findDriverByEmail(email);
     }
 
     // DTO for request bodies

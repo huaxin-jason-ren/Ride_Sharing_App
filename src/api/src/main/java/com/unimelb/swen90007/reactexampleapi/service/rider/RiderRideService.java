@@ -1,14 +1,14 @@
 package com.unimelb.swen90007.reactexampleapi.service.rider;
 
-import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
-import com.unimelb.swen90007.reactexampleapi.service.UserService;
-import com.unimelb.swen90007.reactexampleapi.service.WalletService;
+import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
+import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
 import com.unimelb.swen90007.reactexampleapi.model.Quote;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.model.Rider;
-import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
@@ -16,19 +16,10 @@ import com.unimelb.swen90007.reactexampleapi.service.exception.QuoteMismatchExce
 import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InsufficientFundsException;
 
+import java.sql.Connection;
 import java.util.Optional;
 
 public class RiderRideService {
-    private final RideDao rideDao;
-    private final UserService userService;
-    private final WalletService walletService;
-
-    public RiderRideService(RideDao rides, UserService users, WalletService wallets) { 
-        this.rideDao = rides; 
-        this.userService = users;
-        this.walletService = wallets; 
-    }
-
     public Quote quote(String pickupPostcode, String dropPostcode) throws InvalidPostcodeException {
         return Quote.calculate(pickupPostcode, dropPostcode);
     }
@@ -42,23 +33,48 @@ public class RiderRideService {
                 throw new QuoteMismatchException("Quote mismatch");
             }
 
-            // Load the rider and wallet
-            Rider rider = this.userService.findRiderById(riderId);
-            Wallet wallet = this.walletService.findByUserId(riderId);
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            // Load the rider
+            Rider rider = findRiderById(conn, riderId);
 
             // Request the ride
-            Ride ride = rider.requestRide(quote, wallet);
-            return rideDao.insert(ride);
-        } catch (DaoException e) {
+            Ride ride = rider.requestRide(conn, quote);
+
+            UnitOfWork.commit();
+            return ride;
+        } catch (DuplicateException e) {
+            throw new ActiveRideException("Active ride already exists for rider", e);
+        } catch (VersionMismatchedException | DaoException e) {
             throw new InternalServiceException("RideDao.insert failed:" + e.getMessage());
+        } finally {
+            UnitOfWork.end();
         }
     }
 
-    public Optional<Ride> getCurrent(int riderId) throws InternalServiceException {
+    public Optional<Ride> getCurrent(int riderId) throws InternalServiceException, UserNotFoundException {
         try {
-            return rideDao.findCurrentForRider(riderId); 
-        } catch (DaoException e) {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+            
+            Rider rider = findRiderById(conn, riderId);
+            var ride = rider.getCurrentRide(conn);
+
+            UnitOfWork.commit();
+            return ride; 
+        } catch (DuplicateException | VersionMismatchedException | DaoException e) {
             throw new InternalServiceException("RideDao.findCurrentForRider failed", e);
+        } finally {
+            UnitOfWork.end();
         }
+    }
+
+    private Rider findRiderById(Connection conn, int riderId) throws UserNotFoundException, DaoException {
+        var user = UserDao.getInstance().findById(conn, riderId);
+        if (user.isEmpty() || !user.get().isRider()) {
+            throw new UserNotFoundException("User not found");
+        }
+        return (Rider) user.get();
     }
 }

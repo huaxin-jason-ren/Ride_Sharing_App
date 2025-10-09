@@ -105,7 +105,7 @@ public class RiderRideResource extends BaseResource {
         } catch (InvalidParameterException | InvalidPostcodeException e) { 
             badRequest(resp, e.getMessage()); 
         } catch (InternalServiceException e) {
-            serverError(resp, "Quote failed");
+            serverError(resp, "Quote failed: " + e.getMessage());
         }
     }
 
@@ -131,7 +131,6 @@ public class RiderRideResource extends BaseResource {
      * 400: { "error": "<validation message>" }
      * 401: { "error": "Unauthorized", "detail": "missing/invalid token" }
      * 403: { "error": "Forbidden", "detail": "Requires RIDER role" }
-     * 409: { "error": "<quote mismatch or other conflict>" }
      * 500: { "error": "Create ride failed" }
      */
 
