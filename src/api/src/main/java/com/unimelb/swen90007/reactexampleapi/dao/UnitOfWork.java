@@ -64,7 +64,9 @@ public class UnitOfWork {
     }
 
     public static void registerDirty(Object object) {
-        get().updatedObjects.add(object);
+        if (!get().updatedObjects.contains(object) && !get().newObjects.contains(object)) {
+            get().updatedObjects.add(object);
+        }
     }
 
     public static void commit() throws DaoException, DuplicateException, VersionMismatchedException {
