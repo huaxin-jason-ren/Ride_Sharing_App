@@ -5,6 +5,7 @@ import RequestRidePage from "./pages/Rider/RequestRidePage";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
+import WalletPage from "./pages/Wallet";
 import { getSession, isAuthenticated } from "./Auth";
 
 function ProtectedRoute({ children, requiredRole }: { children: React.ReactNode; requiredRole: string }) {
@@ -40,6 +41,16 @@ export default function App() {
             <Route path="/driver/rides" element={
                 <ProtectedRoute requiredRole="DRIVER">
                     <RidesPage />
+                </ProtectedRoute>
+            } />
+            <Route path="/wallet" element={
+                <ProtectedRoute requiredRole="RIDER">
+                    <WalletPage />
+                </ProtectedRoute>
+            } />
+            <Route path="/driver/wallet" element={
+                <ProtectedRoute requiredRole="DRIVER">
+                    <WalletPage />
                 </ProtectedRoute>
             } />
         </Routes>
