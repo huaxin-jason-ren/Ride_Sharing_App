@@ -8,17 +8,13 @@ import java.util.List;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
-import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.model.Schedule;
-import com.unimelb.swen90007.reactexampleapi.model.User;
-import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 
 public class UnitOfWork {
     private static final ThreadLocal<UnitOfWork> current = new ThreadLocal<UnitOfWork>();
 
     private Connection conn;
-    private List<Object> newObjects;// = new ArrayList<>();
-    private List<Object> updatedObjects;// = new ArrayList<>();
+    private List<Object> newObjects;
+    private List<Object> updatedObjects;
 
     public UnitOfWork() {
         this.newObjects = new ArrayList<>();
@@ -85,6 +81,9 @@ public class UnitOfWork {
             }
 
             conn.commit();
+
+            uow.newObjects.clear();
+            uow.updatedObjects.clear();
         } catch (SQLException e) {
             // Only for catching SQLExceptions thrown by setAutoCommit(false) and commit()
             // Other exceptions should be thrown to the caller for granular handling
