@@ -8,7 +8,10 @@ import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
 import com.unimelb.swen90007.reactexampleapi.model.Driver;
+import com.unimelb.swen90007.reactexampleapi.model.PaymentRecord;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
+import com.unimelb.swen90007.reactexampleapi.model.Rider;
+import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailableException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
@@ -80,6 +83,45 @@ public class DriverRideService {
         }
         catch (DuplicateException | VersionMismatchedException | DaoException e) { 
             throw new InternalServiceException("DriverRideService.getCurrent RideDao.findCurrentForDriver failed", e); 
+        } finally {
+            UnitOfWork.end();
+        }
+    }
+
+    public Ride completeRide(int rideId, int driverId) throws InvalidRideStateException, InternalServiceException, RideNotFoundException, UserNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            // Load ride and verify driver
+            Ride ride = findById(conn, rideId);
+            findDriverById(conn, driverId); // Verify driver exists
+
+            // Complete the ride (transition from ENROUTE to COMPLETED)
+            ride.complete(rideId, driverId);
+            
+            // Get rider and driver objects using foreign key mapping
+            Rider rider = ride.getRider(conn);
+            Driver driverObj = ride.getDriver(conn);
+            
+            // Get wallets using lazy loading
+            Wallet riderWallet = rider.getWallet(conn);
+            Wallet driverWallet = driverObj.getWallet(conn);
+            
+            // Process payment
+            int ridePrice = ride.getPriceCents();
+            riderWallet.debitIfEnough(ridePrice);  // Deduct from rider
+            driverWallet.credit(ridePrice);        // Credit to driver
+            
+            // Create payment record
+            PaymentRecord.create(ride.getId(), ridePrice);
+            
+            UnitOfWork.commit();
+            return ride;
+        } catch (DuplicateException | DaoException e) {
+            throw new InternalServiceException("DriverRideService.completeRide failed", e);
+        } catch (VersionMismatchedException e) {
+            throw new InvalidRideStateException("Ride version mismatch", e);
         } finally {
             UnitOfWork.end();
         }

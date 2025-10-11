@@ -1,7 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
 import java.sql.Connection;
-import java.util.List;
 import java.util.Optional;
 
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
@@ -13,7 +12,6 @@ import com.unimelb.swen90007.reactexampleapi.service.exception.InsufficientFunds
 
 public class Rider extends User {
     private Ride currentRide;
-    private List<Ride> rides; // Foreign key mapping - list of all rides
 
     protected Rider(int id, String name, String email, String passwordHash, int version) throws InvalidUserException {
         super(id, name, email, passwordHash, Role.RIDER, version);
@@ -40,14 +38,4 @@ public class Rider extends User {
         return Optional.ofNullable(currentRide);
     }
     
-    /**
-     * Get all rides for this rider (foreign key mapping).
-     * Uses lazy loading - only loads from database when first accessed.
-     */
-    public List<Ride> getRides(Connection conn) throws DaoException {
-        if (rides == null) {
-            rides = RideDao.getInstance().findByRiderId(conn, this.getId());
-        }
-        return rides;
-    }
 }

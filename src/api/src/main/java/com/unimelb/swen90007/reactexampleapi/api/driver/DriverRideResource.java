@@ -59,6 +59,10 @@ public class DriverRideResource extends BaseResource {
             handleAccept(req, resp);
             return;
         }
+        if (p.matches("^/\\d+/complete$")) {
+            handleComplete(req, resp);
+            return;
+        }
         notFound(resp);
     }
 
@@ -176,6 +180,52 @@ public class DriverRideResource extends BaseResource {
             conflict(resp, e.getMessage());
         } catch (InternalServiceException e) {
             serverError(resp, "Accept ride failed");
+        }
+    }
+
+    /**
+     * POST /driver/rides/{id}/complete
+     *
+     * Description:
+     *   Driver completes a ride that is currently ENROUTE.
+     *   On success, transitions the ride to COMPLETED status and processes payment
+     *   (deducts from rider's wallet, credits driver's wallet, creates payment record).
+     *
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
+     *
+     * Path Params:
+     *   - {id}: integer ride id
+     *
+     * Body: none
+     *
+     * 200 Response JSON:
+     *   Ride  // updated ride now in COMPLETED status
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
+     * 400: { "error": "Bad Request", "detail": "Ride not found" }
+     * 409: { "error": "Conflict", "detail": "Invalid ride state or driver mismatch" }
+     * 500: { "error": "Complete ride failed" }
+     */
+    private void handleComplete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            Driver driver = getCurrentDriverOrFail(resp);
+            int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+
+            var completed = driverService.completeRide(rideId, driver.getId());
+            writeJson(resp, 200, completed);
+        } catch (UnauthorizedException e) {
+            unauthorized(resp, e.getMessage());
+        } catch (ForbiddenException | UserNotFoundException e) {
+            forbidden(resp, e.getMessage());
+        } catch (RideNotFoundException e) {
+            badRequest(resp, e.getMessage());
+        } catch (InvalidRideStateException e) {
+            conflict(resp, e.getMessage());
+        } catch (InternalServiceException e) {
+            serverError(resp, "Complete ride failed");
         }
     }
 

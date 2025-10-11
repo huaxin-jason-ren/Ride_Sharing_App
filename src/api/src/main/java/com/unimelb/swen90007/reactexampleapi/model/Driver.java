@@ -1,7 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
 import java.sql.Connection;
-import java.util.List;
 import java.util.Optional;
 
 import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
@@ -14,7 +13,6 @@ import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailabl
 public class Driver extends User {
     private Schedule schedule;
     private Ride currentRide;
-    private List<Ride> rides; // Foreign key mapping - list of all rides
 
     protected Driver(int id, String name,String email,String passwordHash, int version) throws InvalidUserException {
         super(id, name, email, passwordHash, Role.DRIVER, version);
@@ -55,14 +53,4 @@ public class Driver extends User {
         ride.acceptByDriver(this.getId());
     }
     
-    /**
-     * Get all rides for this driver (foreign key mapping).
-     * Uses lazy loading - only loads from database when first accessed.
-     */
-    public List<Ride> getRides(Connection conn) throws DaoException {
-        if (rides == null) {
-            rides = RideDao.getInstance().findByDriverId(conn, this.getId());
-        }
-        return rides;
-    }
 }

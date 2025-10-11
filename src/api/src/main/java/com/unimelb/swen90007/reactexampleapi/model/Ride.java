@@ -4,9 +4,11 @@ import java.sql.Connection;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.unimelb.swen90007.reactexampleapi.dao.PaymentRecordDao;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
@@ -29,6 +31,7 @@ public class Ride {
     // Foreign key mapping - object references with lazy loading
     private Rider rider;
     private Driver driver;
+    private PaymentRecord paymentRecord;
 
     // Allowed state transitions
     private static final Map<Status, Set<Status>> ALLOWED = new EnumMap<>(Status.class);
@@ -168,5 +171,20 @@ public class Ride {
             }
         }
         return driver;
+    }
+    
+    /**
+     * Get the payment record for this ride (foreign key mapping).
+     * Uses lazy loading - only loads from database when first accessed.
+     * Returns null if no payment record exists (ride not completed).
+     */
+    public PaymentRecord getPaymentRecord(Connection conn) throws DaoException {
+        if (paymentRecord == null) {
+            List<PaymentRecord> records = PaymentRecordDao.getInstance().findByRideId(conn, this.id);
+            if (!records.isEmpty()) {
+                paymentRecord = records.get(0); // Should only be one payment per ride
+            }
+        }
+        return paymentRecord;
     }
 }
