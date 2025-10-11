@@ -1,5 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
+import java.sql.Connection;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -7,6 +8,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
+import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
@@ -22,6 +25,10 @@ public class Ride {
     private final int priceCents;
     private Status status;
     private int version;
+    
+    // Foreign key mapping - object references with lazy loading
+    private Rider rider;
+    private Driver driver;
 
     // Allowed state transitions
     private static final Map<Status, Set<Status>> ALLOWED = new EnumMap<>(Status.class);
@@ -127,4 +134,39 @@ public class Ride {
     public int getVersion() { return version; }
 
     public void setId(int id) { this.id = id; }
+    
+    // --- Foreign Key Mapping - Lazy Loading Methods ---
+    
+    /**
+     * Get the Rider object associated with this ride.
+     * Uses lazy loading - only loads from database when first accessed.
+     */
+    public Rider getRider(Connection conn) throws DaoException {
+        if (rider == null) {
+            var user = UserDao.getInstance().findById(conn, this.riderUserId);
+            if (user.isPresent() && user.get().isRider()) {
+                rider = (Rider) user.get();
+            } else {
+                throw new DaoException("Rider not found for ride: " + this.id);
+            }
+        }
+        return rider;
+    }
+    
+    /**
+     * Get the Driver object associated with this ride.
+     * Uses lazy loading - only loads from database when first accessed.
+     * Returns null if no driver is assigned yet.
+     */
+    public Driver getDriver(Connection conn) throws DaoException {
+        if (driver == null && driverUserId != null) {
+            var user = UserDao.getInstance().findById(conn, this.driverUserId);
+            if (user.isPresent() && user.get().isDriver()) {
+                driver = (Driver) user.get();
+            } else {
+                throw new DaoException("Driver not found for ride: " + this.id);
+            }
+        }
+        return driver;
+    }
 }

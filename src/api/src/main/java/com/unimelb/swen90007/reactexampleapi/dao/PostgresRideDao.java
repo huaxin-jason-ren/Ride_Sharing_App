@@ -102,6 +102,28 @@ public class PostgresRideDao extends Dao implements RideDao {
     }
 
     @Override
+    public List<Ride> findByRiderId(Connection conn, int riderId) throws DaoException {
+        final String sql = """
+        SELECT %s
+          FROM %s.rides
+         WHERE rider_user_id = ?
+         ORDER BY created_at DESC
+    """.formatted(fields, schema);
+        return queryMany(conn, sql, ps -> ps.setInt(1, riderId));
+    }
+
+    @Override
+    public List<Ride> findByDriverId(Connection conn, int driverId) throws DaoException {
+        final String sql = """
+        SELECT %s
+          FROM %s.rides
+         WHERE driver_user_id = ?
+         ORDER BY created_at DESC
+    """.formatted(fields, schema);
+        return queryMany(conn, sql, ps -> ps.setInt(1, driverId));
+    }
+
+    @Override
     public void update(Connection conn, Ride ride) throws DaoException, VersionMismatchedException {
         final String sql = """
             UPDATE %s.rides
