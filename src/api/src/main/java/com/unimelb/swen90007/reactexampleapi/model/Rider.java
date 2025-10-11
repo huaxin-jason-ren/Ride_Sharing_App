@@ -1,22 +1,40 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
+import java.sql.Connection;
+import java.util.Optional;
+
+import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InsufficientFundsException;
 
-public class Rider extends User{
-    protected Rider(int id, String name, String email, String passwordHash) throws InvalidUserException {
-        super(id, name, email, passwordHash, Role.RIDER);
+public class Rider extends User {
+    private Ride currentRide;
+
+    protected Rider(int id, String name, String email, String passwordHash, int version) throws InvalidUserException {
+        super(id, name, email, passwordHash, Role.RIDER, version);
     }
 
-    public Ride requestRide(Quote quote, Wallet wallet) throws InvalidRideException, InvalidPostcodeException, InsufficientFundsException {
+    public Ride requestRide(Connection conn, Quote quote) throws InvalidRideException, InvalidPostcodeException, InsufficientFundsException, DaoException {
         // Check if the rider has enough funds
-        int balance = wallet.getBalanceCents();
+        int balance = getWallet(conn).getBalanceCents();
         if (balance < quote.getPriceCents()) {
             throw new InsufficientFundsException("Insufficient funds");
         }
 
         return Ride.create(this.getId(), quote.getPickupPostcode(), quote.getDropPostcode(), quote.getScheduledAt(), quote.getPriceCents());
+    }
+
+    public Optional<Ride> getCurrentRide(Connection conn) throws DaoException {
+        if (currentRide == null) {
+            var ride = RideDao.getInstance().findCurrentForRider(conn, this.getId());
+            if (ride.isPresent()) {
+                currentRide = ride.get();
+            }
+        }
+        
+        return Optional.ofNullable(currentRide);
     }
 }

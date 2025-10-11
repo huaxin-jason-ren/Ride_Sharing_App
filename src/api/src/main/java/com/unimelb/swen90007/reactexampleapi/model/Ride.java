@@ -6,13 +6,14 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 
 public class Ride {
     public enum Status { REQUESTED, ACCEPTED, ENROUTE, COMPLETED, CANCELLED }
-    private final int id;
+    private int id;
     private final int riderUserId;
     private Integer driverUserId; // nullable until accepted
     private final String pickupPostcode;
@@ -20,6 +21,7 @@ public class Ride {
     private final Instant scheduledAt;
     private final int priceCents;
     private Status status;
+    private int version;
 
     // Allowed state transitions
     private static final Map<Status, Set<Status>> ALLOWED = new EnumMap<>(Status.class);
@@ -35,7 +37,7 @@ public class Ride {
     public Ride(int id, int riderUserId, Integer driverUserId,
                 String pickupPostcode, String dropPostcode,
                 Instant scheduledAt, int priceCents,
-                Status status) throws InvalidRideException, InvalidPostcodeException {
+                Status status, int version) throws InvalidRideException, InvalidPostcodeException {
         RideRules.validatePostcode(pickupPostcode);
         RideRules.validatePostcode(dropPostcode);
         if (scheduledAt == null) throw new InvalidRideException("scheduledAt cannot be null");
@@ -49,14 +51,18 @@ public class Ride {
         this.scheduledAt = scheduledAt;
         this.priceCents = priceCents;
         this.status = status;
+        this.version = version;
     }
 
     // factory for creating a new ride
     public static Ride create(int riderUserId, String pickupPostcode, String dropPostcode,
                                 Instant scheduledAt, int priceCents) throws InvalidRideException, InvalidPostcodeException {
-        return new Ride(0, riderUserId, null,
+        Ride ride = new Ride(0, riderUserId, null,
                 pickupPostcode, dropPostcode,
-                scheduledAt, priceCents, Status.REQUESTED);
+                scheduledAt, priceCents, Status.REQUESTED, 1);
+                
+        UnitOfWork.registerNew(ride);
+        return ride;
     }
 
     // --- Domain behavior ---
@@ -69,6 +75,8 @@ public class Ride {
 
         this.driverUserId = driverUserId;
         this.status = Status.ACCEPTED;
+
+        UnitOfWork.registerDirty(this);
     }
 
     public void enroute(int driverId) throws InvalidRideStateException {
@@ -79,6 +87,8 @@ public class Ride {
         driverAssignedOrFail();
 
         this.status = Status.ENROUTE;
+
+        UnitOfWork.registerDirty(this);
     }
 
     public void complete(int rideID, int driverId) throws InvalidRideStateException {
@@ -89,6 +99,8 @@ public class Ride {
         driverAssignedOrFail();
 
         this.status = Status.COMPLETED;
+
+        UnitOfWork.registerDirty(this);
     }
 
     private void canTransitOrFail(Status target) throws InvalidRideStateException {
@@ -112,4 +124,7 @@ public class Ride {
     public Instant getScheduledAt() { return scheduledAt; }
     public int getPriceCents() { return priceCents; }
     public Status getStatus() { return status; }
+    public int getVersion() { return version; }
+
+    public void setId(int id) { this.id = id; }
 }
