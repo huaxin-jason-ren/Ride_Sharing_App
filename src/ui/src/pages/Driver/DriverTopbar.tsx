@@ -5,6 +5,7 @@ export default function DriverTopBar() {
     const navItems = [
         { label: 'Rides', href: '/driver/rides' },
         { label: 'Schedule', href: '/driver/schedule' },
+        { label: 'History', href: '/driver/history' },
         { label: 'Wallet', href: '/driver/wallet' }
     ];
 
