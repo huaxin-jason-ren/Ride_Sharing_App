@@ -41,7 +41,7 @@ public class ScheduleService {
 
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule for foreign key mapping
+            // Load driver's schedule
             var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
             Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
             driver.setSchedule(schedule);
@@ -66,7 +66,7 @@ public class ScheduleService {
 
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule for foreign key mapping
+            // Load driver's schedule
             var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
             Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
             driver.setSchedule(schedule);
@@ -91,7 +91,7 @@ public class ScheduleService {
 
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule for foreign key mapping
+            // Load driver's schedule
             var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
             Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
             driver.setSchedule(schedule);

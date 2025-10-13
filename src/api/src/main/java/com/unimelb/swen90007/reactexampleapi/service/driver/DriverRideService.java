@@ -33,7 +33,7 @@ public class DriverRideService {
             List<Ride> rides = RideDao.getInstance().findAvailable(conn);
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule for foreign key mapping
+            // Load driver's schedule
             var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
             Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
             driver.setSchedule(schedule);
@@ -63,7 +63,7 @@ public class DriverRideService {
             Ride ride = findById(conn, rideId);
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule for foreign key mapping
+            // Load driver's schedule
             var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
             Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
             driver.setSchedule(schedule);
@@ -89,7 +89,7 @@ public class DriverRideService {
             
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's current ride for foreign key mapping
+            // Load driver's current ride
             var rideOpt = RideDao.getInstance().findCurrentForDriver(conn, driverId);
             if (rideOpt.isPresent()) {
                 driver.setCurrentRide(rideOpt.get());
@@ -119,7 +119,7 @@ public class DriverRideService {
             // Complete the ride (transition from ENROUTE to COMPLETED)
             ride.complete(driver);
             
-            // Get rider and driver objects using foreign key mapping (already loaded)
+            // Get rider and driver objects
             Rider rider = ride.getRider();
             Driver driverObj = ride.getDriver();
             
