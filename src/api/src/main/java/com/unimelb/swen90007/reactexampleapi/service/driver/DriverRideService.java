@@ -1,7 +1,7 @@
 package com.unimelb.swen90007.reactexampleapi.service.driver;
 
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
-import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
@@ -12,7 +12,6 @@ import com.unimelb.swen90007.reactexampleapi.model.Driver;
 import com.unimelb.swen90007.reactexampleapi.model.PaymentRecord;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.model.Rider;
-import com.unimelb.swen90007.reactexampleapi.model.Schedule;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailableException;
@@ -154,7 +153,9 @@ public class DriverRideService {
     }
 
     private Driver findDriverById(Connection conn, int driverId) throws UserNotFoundException, DaoException {
-        var user = UserDao.getInstance().findById(conn, driverId);
+        // Load driver with wallet and schedule using flexible eager loading
+        var user = UserDao.getInstance().findById(conn, driverId, 
+            EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
         if (user.isEmpty() || !user.get().isDriver()) {
             throw new UserNotFoundException("User not found");
         }

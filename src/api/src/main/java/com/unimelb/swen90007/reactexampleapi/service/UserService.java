@@ -7,6 +7,7 @@ import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedExce
 
 import java.sql.Connection;
 
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.model.*;
@@ -42,7 +43,9 @@ public class UserService {
             Connection conn = UnitOfWork.getConnection();
 
             String canonical = EmailUtil.canonicalize(email);
-            var user = UserDao.getInstance().findByEmail(conn, canonical);
+            // Load user with wallet and schedule for drivers
+            var user = UserDao.getInstance().findByEmail(conn, canonical, 
+                EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
 
             UnitOfWork.commit();
 

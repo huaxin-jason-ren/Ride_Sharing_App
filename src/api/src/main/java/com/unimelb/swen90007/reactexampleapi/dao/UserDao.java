@@ -13,4 +13,8 @@ public interface UserDao extends DaoInterface<User> {
     
     Optional<User> findById(Connection conn, int id) throws DaoException;
     Optional<User> findByEmail(Connection conn, String email) throws DaoException;
+    
+    // Flexible eager loading methods
+    Optional<User> findById(Connection conn, int id, EagerLoadOption... options) throws DaoException;
+    Optional<User> findByEmail(Connection conn, String email, EagerLoadOption... options) throws DaoException;
 }

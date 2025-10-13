@@ -2,9 +2,9 @@ package com.unimelb.swen90007.reactexampleapi.service;
 
 import java.sql.Connection;
 
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
-import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
@@ -41,10 +41,8 @@ public class ScheduleService {
 
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule
-            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
-            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
-            driver.setSchedule(schedule);
+            // Schedule is now eagerly loaded in the DAO
+            Schedule schedule = driver.getSchedule();
 
             UnitOfWork.commit();
             return schedule;
@@ -66,10 +64,8 @@ public class ScheduleService {
 
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule
-            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
-            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
-            driver.setSchedule(schedule);
+            // Schedule is now eagerly loaded in the DAO
+            Schedule schedule = driver.getSchedule();
             
             schedule.addTimeslots(day, sh, sm, eh, em);
 
@@ -91,10 +87,8 @@ public class ScheduleService {
 
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule
-            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
-            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
-            driver.setSchedule(schedule);
+            // Schedule is now eagerly loaded in the DAO
+            Schedule schedule = driver.getSchedule();
             
             schedule.clear();
 
@@ -110,7 +104,9 @@ public class ScheduleService {
     }
 
     private Driver findDriverById(Connection conn, int driverId) throws UserNotFoundException, DaoException {
-        var user = UserDao.getInstance().findById(conn, driverId);
+        // Load driver with wallet and schedule using flexible eager loading
+        var user = UserDao.getInstance().findById(conn, driverId, 
+            EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
         if (user.isEmpty() || !user.get().isDriver()) {
             throw new UserNotFoundException("User not found");
         }
