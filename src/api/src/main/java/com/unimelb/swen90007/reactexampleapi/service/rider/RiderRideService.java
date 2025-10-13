@@ -40,7 +40,7 @@ public class RiderRideService {
             // Load the rider
             Rider rider = findRiderById(conn, riderId);
 
-            // Request the ride (pass rider object instead of ID)
+            // Request the ride
             Ride ride = rider.requestRide(conn, quote);
 
             UnitOfWork.commit();
@@ -61,7 +61,7 @@ public class RiderRideService {
             
             Rider rider = findRiderById(conn, riderId);
             
-            // Load rider's current ride for foreign key mapping
+            // Load rider's current ride
             var rideOpt = RideDao.getInstance().findCurrentForRider(conn, riderId);
             if (rideOpt.isPresent()) {
                 rider.setCurrentRide(rideOpt.get());
