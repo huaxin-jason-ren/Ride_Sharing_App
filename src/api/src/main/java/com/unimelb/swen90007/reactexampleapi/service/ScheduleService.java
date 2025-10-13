@@ -4,6 +4,7 @@ import java.sql.Connection;
 
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
+import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
@@ -39,7 +40,11 @@ public class ScheduleService {
             Connection conn = UnitOfWork.getConnection();
 
             Driver driver = findDriverById(conn, driverId);
-            Schedule schedule = driver.getSchedule(conn);
+            
+            // Load driver's schedule for foreign key mapping
+            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
+            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
+            driver.setSchedule(schedule);
 
             UnitOfWork.commit();
             return schedule;
@@ -60,7 +65,12 @@ public class ScheduleService {
             Connection conn = UnitOfWork.getConnection();
 
             Driver driver = findDriverById(conn, driverId);
-            Schedule schedule = driver.getSchedule(conn);
+            
+            // Load driver's schedule for foreign key mapping
+            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
+            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
+            driver.setSchedule(schedule);
+            
             schedule.addTimeslots(day, sh, sm, eh, em);
 
             UnitOfWork.commit();
@@ -80,7 +90,12 @@ public class ScheduleService {
             Connection conn = UnitOfWork.getConnection();
 
             Driver driver = findDriverById(conn, driverId);
-            Schedule schedule = driver.getSchedule(conn);
+            
+            // Load driver's schedule for foreign key mapping
+            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
+            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
+            driver.setSchedule(schedule);
+            
             schedule.clear();
 
             UnitOfWork.commit();

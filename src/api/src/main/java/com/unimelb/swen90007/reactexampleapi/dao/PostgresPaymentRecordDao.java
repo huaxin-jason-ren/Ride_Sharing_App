@@ -46,29 +46,8 @@ public class PostgresPaymentRecordDao extends Dao implements PaymentRecordDao {
 
     @Override
     public void update(Connection conn, PaymentRecord record) throws DaoException, VersionMismatchedException {
-        final String sql = """
-            UPDATE %s.payment_records
-               SET ride_id = ?, 
-                   payment_timestamp = ?, 
-                   amount_cents = ?, 
-                   version = version + 1
-             WHERE payment_record_id = ? AND version = ?
-        """.formatted(schema);
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, record.getRideId());
-            ps.setTimestamp(2, Timestamp.from(record.getPaymentTimestamp()));
-            ps.setInt(3, record.getAmountCents());
-            ps.setInt(4, record.getId());
-            ps.setInt(5, record.getVersion());
-
-            int updated = ps.executeUpdate();
-            if (updated == 0) {
-                throw new VersionMismatchedException("Version mismatch for payment record: " + record.getId());
-            }
-        } catch (SQLException e) {
-            throw new DaoException("PaymentRecordDao.update failed (SQLSTATE=" + e.getSQLState() + "): " + e.getMessage(), e);
-        }
+        // Payment records are immutable - updates are not allowed
+        throw new DaoException("Payment records cannot be updated - they are immutable for audit purposes");
     }
 
     @Override
@@ -80,6 +59,21 @@ public class PostgresPaymentRecordDao extends Dao implements PaymentRecordDao {
          ORDER BY payment_timestamp DESC
     """.formatted(fields, schema);
         return queryMany(conn, sql, ps -> ps.setInt(1, rideId));
+    }
+
+    @Override
+    public List<PaymentRecord> findByUserId(Connection conn, int userId) throws DaoException {
+        final String sql = """
+        SELECT pr.%s
+          FROM %s.payment_records pr
+          JOIN %s.rides r ON pr.ride_id = r.ride_id
+         WHERE r.rider_user_id = ? OR r.driver_user_id = ?
+         ORDER BY pr.payment_timestamp DESC
+    """.formatted(fields, schema, schema);
+        return queryMany(conn, sql, ps -> {
+            ps.setInt(1, userId);
+            ps.setInt(2, userId);
+        });
     }
 
     @FunctionalInterface

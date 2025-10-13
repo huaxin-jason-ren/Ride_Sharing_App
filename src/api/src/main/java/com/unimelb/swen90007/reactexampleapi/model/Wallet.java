@@ -40,15 +40,6 @@ public class Wallet {
         UnitOfWork.registerDirty(this);
     }
     
-    /**
-     * Set balance directly (for wallet updates).
-     * Registers with UoW for tracking changes.
-     */
-    public void setBalanceCents(int balanceCents) {
-        if (balanceCents < 0) throw new IllegalArgumentException("balanceCents must be >= 0");
-        this.balanceCents = balanceCents;
-        UnitOfWork.registerDirty(this);
-    }
 }
 
 

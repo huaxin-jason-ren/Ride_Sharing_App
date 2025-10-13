@@ -2,8 +2,6 @@ package com.unimelb.swen90007.reactexampleapi.model;
 
 import java.sql.Connection;
 import java.util.Optional;
-
-import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
@@ -24,17 +22,15 @@ public class Rider extends User {
             throw new InsufficientFundsException("Insufficient funds");
         }
 
-        return Ride.create(this.getId(), quote.getPickupPostcode(), quote.getDropPostcode(), quote.getScheduledAt(), quote.getPriceCents());
+        return Ride.create(this, quote.getPickupPostcode(), quote.getDropPostcode(), quote.getScheduledAt(), quote.getPriceCents());
     }
 
-    public Optional<Ride> getCurrentRide(Connection conn) throws DaoException {
-        if (currentRide == null) {
-            var ride = RideDao.getInstance().findCurrentForRider(conn, this.getId());
-            if (ride.isPresent()) {
-                currentRide = ride.get();
-            }
-        }
-        
+    // Current ride should be loaded by service layer and passed to domain methods
+    public void setCurrentRide(Ride ride) {
+        this.currentRide = ride;
+    }
+    
+    public Optional<Ride> getCurrentRide() {
         return Optional.ofNullable(currentRide);
     }
     

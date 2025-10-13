@@ -1,11 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
-import java.sql.Connection;
 import java.util.Optional;
-
-import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
-import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
-import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailableException;
@@ -18,39 +13,34 @@ public class Driver extends User {
         super(id, name, email, passwordHash, Role.DRIVER, version);
     }
 
-    public Schedule getSchedule(Connection conn) throws DaoException {
-        if (schedule == null) {
-            var optSchedule = ScheduleDao.getInstance().findByDriverId(conn, this.getId());
-            if (optSchedule.isPresent()) {
-                schedule = optSchedule.get();
-            } else {
-                schedule = Schedule.createBlank(this.getId());
-            }
-        }
+    // Schedule should be loaded by service layer and passed to domain methods
+    public void setSchedule(Schedule schedule) {
+        this.schedule = schedule;
+    }
+    
+    public Schedule getSchedule() {
         return schedule;
     }
 
-    public Optional<Ride> getCurrentRide(Connection conn) throws DaoException {
-        if (currentRide == null) {
-            var ride = RideDao.getInstance().findCurrentForDriver(conn, this.getId());
-            if (ride.isPresent()) {
-                currentRide = ride.get();
-            }
-        }
-        
+    // Current ride should be loaded by service layer and passed to domain methods
+    public void setCurrentRide(Ride ride) {
+        this.currentRide = ride;
+    }
+    
+    public Optional<Ride> getCurrentRide() {
         return Optional.ofNullable(currentRide);
     }
 
-    public boolean canSeeRide(Connection conn, Ride ride) throws DaoException {
-        return getSchedule(conn).isAvailable(ride.getScheduledAt());
+    public boolean canSeeRide(Ride ride) {
+        return getSchedule().isAvailable(ride.getScheduledAt());
     }
 
-    public void acceptRide(Connection conn, Ride ride) throws DriverNotAvailableException, InvalidRideStateException, DaoException {
-        if (!canSeeRide(conn, ride)) {
+    public void acceptRide(Ride ride) throws DriverNotAvailableException, InvalidRideStateException {
+        if (!canSeeRide(ride)) {
             throw new DriverNotAvailableException("Ride not within driver's availability");
         }
         
-        ride.acceptByDriver(this.getId());
+        ride.acceptByDriver(this);
     }
     
 }

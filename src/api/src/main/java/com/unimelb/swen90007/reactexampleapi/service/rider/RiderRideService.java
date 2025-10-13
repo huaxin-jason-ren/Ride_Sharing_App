@@ -2,6 +2,7 @@ package com.unimelb.swen90007.reactexampleapi.service.rider;
 
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
+import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
@@ -39,7 +40,7 @@ public class RiderRideService {
             // Load the rider
             Rider rider = findRiderById(conn, riderId);
 
-            // Request the ride
+            // Request the ride (pass rider object instead of ID)
             Ride ride = rider.requestRide(conn, quote);
 
             UnitOfWork.commit();
@@ -59,7 +60,14 @@ public class RiderRideService {
             Connection conn = UnitOfWork.getConnection();
             
             Rider rider = findRiderById(conn, riderId);
-            var ride = rider.getCurrentRide(conn);
+            
+            // Load rider's current ride for foreign key mapping
+            var rideOpt = RideDao.getInstance().findCurrentForRider(conn, riderId);
+            if (rideOpt.isPresent()) {
+                rider.setCurrentRide(rideOpt.get());
+            }
+            
+            var ride = rider.getCurrentRide();
 
             UnitOfWork.commit();
             return ride; 
