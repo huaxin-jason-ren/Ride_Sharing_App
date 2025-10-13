@@ -17,7 +17,7 @@ public class Rider extends User {
 
     public Ride requestRide(Connection conn, Quote quote) throws InvalidRideException, InvalidPostcodeException, InsufficientFundsException, DaoException {
         // Check if the rider has enough funds
-        int balance = getWallet(conn).getBalanceCents();
+        int balance = getWallet().getBalanceCents();
         if (balance < quote.getPriceCents()) {
             throw new InsufficientFundsException("Insufficient funds");
         }

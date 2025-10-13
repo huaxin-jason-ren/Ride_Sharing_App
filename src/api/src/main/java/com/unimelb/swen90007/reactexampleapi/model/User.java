@@ -1,12 +1,8 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
-import java.sql.Connection;
-
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
-import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
-import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserRoleException;
 import com.unimelb.swen90007.reactexampleapi.util.EmailUtil;
@@ -55,16 +51,7 @@ public abstract class User {
     public String getPasswordHash() { return passwordHash; }
     public int getVersion() { return version; }
 
-    public Wallet getWallet(Connection conn) throws DaoException { 
-        if (wallet == null) {
-            var optWallet = WalletDao.getInstance().findByUserId(conn, id);
-            if (optWallet.isPresent()) {
-                wallet = optWallet.get();
-            }
-            else {
-                wallet = Wallet.create(id);
-            }
-        }
+    public Wallet getWallet() { 
         return wallet;
     }
 

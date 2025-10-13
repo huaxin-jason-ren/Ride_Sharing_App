@@ -40,7 +40,7 @@ public class WalletService {
             }
             
             User user = userOpt.get();
-            Wallet wallet = user.getWallet(conn);
+            Wallet wallet = user.getWallet();
             
             UnitOfWork.commit();
             return wallet;
@@ -72,7 +72,7 @@ public class WalletService {
             }
             
             Rider rider = (Rider) user;
-            Wallet wallet = rider.getWallet(conn);
+            Wallet wallet = rider.getWallet();
             wallet.credit(amountCents);
             
             UnitOfWork.commit();

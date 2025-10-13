@@ -116,9 +116,9 @@ public class DriverRideService {
             Rider rider = ride.getRider();
             Driver driverObj = ride.getDriver();
             
-            // Get wallets using lazy loading
-            Wallet riderWallet = rider.getWallet(conn);
-            Wallet driverWallet = driverObj.getWallet(conn);
+            // Get wallets
+            Wallet riderWallet = rider.getWallet();
+            Wallet driverWallet = driverObj.getWallet();
             
             // Process payment
             int ridePrice = ride.getPriceCents();
