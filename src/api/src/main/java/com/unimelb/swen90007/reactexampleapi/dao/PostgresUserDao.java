@@ -39,6 +39,9 @@ public class PostgresUserDao extends Dao implements UserDao {
     private static final String WALLET_FIELDS = "w.user_id as wallet_user_id, w.balance_cents, w.version as wallet_version";
     private static final String SCHEDULE_FIELDS = "s.driver_id, s.timeslots_json, s.version as schedule_version";
     private static final String CURRENT_RIDE_FIELDS = "cr.ride_id as current_ride_id, cr.rider_user_id, cr.driver_user_id, cr.pickup_postcode, cr.drop_postcode, cr.scheduled_at, cr.price_cents, cr.status, cr.version as ride_version";
+    // Eager current ride for either role: select separate rider/driver current ride columns
+    private static final String RIDER_CURRENT_RIDE_FIELDS = "rcr.ride_id as rcr_ride_id, rcr.rider_user_id as rcr_rider_user_id, rcr.driver_user_id as rcr_driver_user_id, rcr.pickup_postcode as rcr_pickup_postcode, rcr.drop_postcode as rcr_drop_postcode, rcr.scheduled_at as rcr_scheduled_at, rcr.price_cents as rcr_price_cents, rcr.status as rcr_status, rcr.version as rcr_ride_version";
+    private static final String DRIVER_CURRENT_RIDE_FIELDS = "dcr.ride_id as dcr_ride_id, dcr.rider_user_id as dcr_rider_user_id, dcr.driver_user_id as dcr_driver_user_id, dcr.pickup_postcode as dcr_pickup_postcode, dcr.drop_postcode as dcr_drop_postcode, dcr.scheduled_at as dcr_scheduled_at, dcr.price_cents as dcr_price_cents, dcr.status as dcr_status, dcr.version as dcr_ride_version";
 
     private static final PostgresUserDao instance = new PostgresUserDao();
 
@@ -172,7 +175,8 @@ public class PostgresUserDao extends Dao implements UserDao {
             sql.append(", ").append(SCHEDULE_FIELDS);
         }
         if (loadOptions.contains(EagerLoadOption.CURRENT_RIDE)) {
-            sql.append(", ").append(CURRENT_RIDE_FIELDS);
+            // select both rider-side and driver-side current ride columns; mapping decides which to use
+            sql.append(", ").append(RIDER_CURRENT_RIDE_FIELDS).append(", ").append(DRIVER_CURRENT_RIDE_FIELDS);
         }
         
         sql.append(" FROM ").append(schema).append(".users u");
@@ -184,7 +188,10 @@ public class PostgresUserDao extends Dao implements UserDao {
             sql.append(" LEFT JOIN ").append(schema).append(".schedules s ON u.user_id = s.driver_id");
         }
         if (loadOptions.contains(EagerLoadOption.CURRENT_RIDE)) {
-            sql.append(" LEFT JOIN ").append(schema).append(".rides cr ON u.user_id = cr.rider_user_id AND cr.status NOT IN ('COMPLETED', 'CANCELLED')");
+            // Rider's current active ride
+            sql.append(" LEFT JOIN ").append(schema).append(".rides rcr ON u.user_id = rcr.rider_user_id AND rcr.status IN ('REQUESTED','ACCEPTED','ENROUTE')");
+            // Driver's current active ride
+            sql.append(" LEFT JOIN ").append(schema).append(".rides dcr ON u.user_id = dcr.driver_user_id AND dcr.status IN ('ACCEPTED','ENROUTE')");
         }
         
         sql.append(" WHERE u.user_id = ?");
@@ -213,8 +220,12 @@ public class PostgresUserDao extends Dao implements UserDao {
         
         // Load current ride if requested and user is a rider
         if (loadOptions.contains(EagerLoadOption.CURRENT_RIDE) && user.isRider()) {
-            Ride currentRide = mapCurrentRide(rs);
+            Ride currentRide = mapCurrentRide(rs, true);
             ((Rider) user).setCurrentRide(currentRide);
+        }
+        if (loadOptions.contains(EagerLoadOption.CURRENT_RIDE) && user.isDriver()) {
+            Ride currentRide = mapCurrentRide(rs, false);
+            ((Driver) user).setCurrentRide(currentRide);
         }
         
         return user;
@@ -257,51 +268,35 @@ public class PostgresUserDao extends Dao implements UserDao {
     /**
      * Map current ride from ResultSet.
      */
-    private Ride mapCurrentRide(ResultSet rs) throws SQLException, DaoException {
-        Integer rideId = rs.getObject("current_ride_id", Integer.class);
-        if (rideId != null) {
-            try {
-                // Create rider object
-                User riderUser = User.of(
-                    rs.getInt("rider_user_id"),
-                    rs.getString("user_name"),
-                    rs.getString("user_email"),
-                    rs.getString("user_password"),
-                    User.Role.valueOf(rs.getString("user_role")),
-                    rs.getInt("version")
-                );
-                Rider rider = (Rider) riderUser;
-                
-                // Create driver object (may be null)
-                Driver driver = null;
-                Integer driverUserId = rs.getObject("driver_user_id", Integer.class);
-                if (driverUserId != null) {
-                    // Note: This is a simplified driver creation - in practice you might want to load full driver details
-                    // For now, we'll create a minimal driver object
-                    try {
-                        User driverUser = User.of(driverUserId, "Unknown", "unknown@email.com", "", User.Role.DRIVER, 1);
-                        driver = (Driver) driverUser;
-                    } catch (InvalidUserException e) {
-                        // Skip driver if we can't create it
-                        driver = null;
-                    }
-                }
-                
-                return new Ride(
-                    rs.getInt("current_ride_id"),
-                    rider,
-                    driver,
-                    rs.getString("pickup_postcode"),
-                    rs.getString("drop_postcode"),
-                    rs.getTimestamp("scheduled_at").toInstant(),
-                    rs.getInt("price_cents"),
-                    Ride.Status.valueOf(rs.getString("status")),
-                    rs.getInt("ride_version")
-                );
-            } catch (Exception e) {
-                throw new DaoException("Failed to create ride from database", e);
+    private Ride mapCurrentRide(ResultSet rs, boolean forRider) throws SQLException, DaoException {
+        String prefix = forRider ? "rcr" : "dcr";
+        Integer rideId = rs.getObject(prefix + "_ride_id", Integer.class);
+        if (rideId == null) return null;
+        try {
+            // Minimal rider/driver placeholders to satisfy domain requirements
+            Rider rider = null;
+            Driver driver = null;
+            Integer riderId = rs.getObject((forRider ? "rcr_rider_user_id" : "dcr_rider_user_id"), Integer.class);
+            Integer driverId = rs.getObject((forRider ? "rcr_driver_user_id" : "dcr_driver_user_id"), Integer.class);
+            if (riderId != null) {
+                rider = (Rider) User.of(riderId, "", "", "", User.Role.RIDER, 1);
             }
+            if (driverId != null) {
+                driver = (Driver) User.of(driverId, "", "", "", User.Role.DRIVER, 1);
+            }
+            return new Ride(
+                rideId,
+                rider,
+                driver,
+                rs.getString(prefix + "_pickup_postcode"),
+                rs.getString(prefix + "_drop_postcode"),
+                rs.getTimestamp(prefix + "_scheduled_at").toInstant(),
+                rs.getInt(prefix + "_price_cents"),
+                Ride.Status.valueOf(rs.getString(prefix + "_status")),
+                rs.getInt(prefix + "_ride_version")
+            );
+        } catch (Exception e) {
+            throw new DaoException("Failed to create current ride from database", e);
         }
-        return null;
     }
 }

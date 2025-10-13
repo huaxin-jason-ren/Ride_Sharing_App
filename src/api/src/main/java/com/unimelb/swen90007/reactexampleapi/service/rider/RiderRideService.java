@@ -3,6 +3,7 @@ package com.unimelb.swen90007.reactexampleapi.service.rider;
 import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
+import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
@@ -59,10 +60,14 @@ public class RiderRideService {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
             
-            // Load rider with wallet and current ride using flexible eager loading
             Rider rider = findRiderById(conn, riderId);
             
-            // Current ride is now eagerly loaded in the DAO
+            // Load rider's current ride via RideDao for correctness (filters + LIMIT 1)
+            var rideOpt = RideDao.getInstance().findCurrentForRider(conn, riderId);
+            if (rideOpt.isPresent()) {
+                rider.setCurrentRide(rideOpt.get());
+            }
+            
             var ride = rider.getCurrentRide();
 
             UnitOfWork.commit();
@@ -75,9 +80,7 @@ public class RiderRideService {
     }
 
     private Rider findRiderById(Connection conn, int riderId) throws UserNotFoundException, DaoException {
-        // Load rider with wallet and current ride using flexible eager loading
-        var user = UserDao.getInstance().findById(conn, riderId, 
-            EagerLoadOption.WALLET, EagerLoadOption.CURRENT_RIDE);
+        var user = UserDao.getInstance().findById(conn, riderId, EagerLoadOption.WALLET);
         if (user.isEmpty() || !user.get().isRider()) {
             throw new UserNotFoundException("User not found");
         }

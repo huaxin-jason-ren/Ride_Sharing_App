@@ -27,6 +27,23 @@ public class UserService {
             User newUser = User.create(name, email, rawPassword, role);
 
             UnitOfWork.commit();
+
+            // After user id is available, create initial related records
+            try {
+                UnitOfWork.start();
+                // Persist a zero-balance wallet for every user
+                Wallet.create(newUser.getId());
+                // Persist a blank schedule only for drivers
+                if (newUser.isDriver()) {
+                    Schedule.createBlank(newUser.getId());
+                }
+                UnitOfWork.commit();
+            } catch (DuplicateException | VersionMismatchedException | DaoException e) {
+                throw new InternalServiceException("UserService.register related record creation failed: " + e.getMessage(), e);
+            } finally {
+                UnitOfWork.end();
+            }
+
             return newUser;
         } catch (DuplicateException e) {
             throw new DuplicateEmailException("Email already exists", e);

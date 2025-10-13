@@ -12,6 +12,7 @@ import com.unimelb.swen90007.reactexampleapi.model.User;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 
 /**
  * Service for wallet operations.
@@ -34,7 +35,7 @@ public class WalletService {
             Connection conn = UnitOfWork.getConnection();
             
             // Verify user exists
-            var userOpt = UserDao.getInstance().findById(conn, userId);
+            var userOpt = UserDao.getInstance().findById(conn, userId, EagerLoadOption.WALLET);
             if (userOpt.isEmpty()) {
                 throw new UserNotFoundException("User not found");
             }
@@ -61,7 +62,7 @@ public class WalletService {
             Connection conn = UnitOfWork.getConnection();
             
             // Verify user exists and is a rider
-            var userOpt = UserDao.getInstance().findById(conn, userId);
+            var userOpt = UserDao.getInstance().findById(conn, userId, EagerLoadOption.WALLET);
             if (userOpt.isEmpty()) {
                 throw new UserNotFoundException("User not found");
             }

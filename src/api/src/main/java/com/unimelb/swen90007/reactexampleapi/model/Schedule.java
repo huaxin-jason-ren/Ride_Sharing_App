@@ -128,26 +128,6 @@ public class Schedule {
             throw new RuntimeException("Failed to create default schedule", e);
         }
     }
-
-    /** Factory for a blank schedule in memory only (not persisted). */
-    public static Schedule createBlankInMemory(int driverId) {
-        try {
-            Map<Integer, Map<Integer, Map<Integer, Boolean>>> t = new HashMap<>();
-            for (int day : DAYS) {
-                Map<Integer, Map<Integer, Boolean>> dayMap = new HashMap<>();
-                t.put(day, dayMap);
-                for (int hour : HOURS) {
-                    Map<Integer, Boolean> hourMap = new HashMap<>();
-                    dayMap.put(hour, hourMap);
-                    for (int minute : MINUTES) hourMap.put(minute, false);
-                }
-            }
-            return new Schedule(driverId, timeslotsToJsonString(t), 1);
-        } catch (InvalidScheduleException | JsonProcessingException e) {
-            throw new RuntimeException("Failed to create default schedule", e);
-        }
-    }
-
     // -------- JSON helpers --------
 
     private static String timeslotsToJsonString(Map<Integer, Map<Integer, Map<Integer, Boolean>>> t)
