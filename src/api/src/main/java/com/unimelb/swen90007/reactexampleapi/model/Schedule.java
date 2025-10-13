@@ -128,7 +128,6 @@ public class Schedule {
             throw new RuntimeException("Failed to create default schedule", e);
         }
     }
-
     // -------- JSON helpers --------
 
     private static String timeslotsToJsonString(Map<Integer, Map<Integer, Map<Integer, Boolean>>> t)

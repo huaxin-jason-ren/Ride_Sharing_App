@@ -1,12 +1,16 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
+import java.sql.Connection;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.unimelb.swen90007.reactexampleapi.dao.PaymentRecordDao;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
@@ -14,14 +18,15 @@ import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateExc
 public class Ride {
     public enum Status { REQUESTED, ACCEPTED, ENROUTE, COMPLETED, CANCELLED }
     private int id;
-    private final int riderUserId;
-    private Integer driverUserId; // nullable until accepted
+    private final Rider rider;
+    private Driver driver;
     private final String pickupPostcode;
     private final String dropPostcode;
     private final Instant scheduledAt;
     private final int priceCents;
     private Status status;
     private int version;
+    // private PaymentRecord paymentRecord;
 
     // Allowed state transitions
     private static final Map<Status, Set<Status>> ALLOWED = new EnumMap<>(Status.class);
@@ -33,8 +38,8 @@ public class Ride {
         ALLOWED.put(Status.CANCELLED, EnumSet.noneOf(Status.class));
     }
 
-    // constructor for DB-loaded rides
-    public Ride(int id, int riderUserId, Integer driverUserId,
+    // constructor for DB-loaded rides with eager loaded objects
+    public Ride(int id, Rider rider, Driver driver,
                 String pickupPostcode, String dropPostcode,
                 Instant scheduledAt, int priceCents,
                 Status status, int version) throws InvalidRideException, InvalidPostcodeException {
@@ -42,10 +47,11 @@ public class Ride {
         RideRules.validatePostcode(dropPostcode);
         if (scheduledAt == null) throw new InvalidRideException("scheduledAt cannot be null");
         if (priceCents < 0) throw new InvalidRideException("priceCents must be non-negative");
+        if (rider == null) throw new InvalidRideException("rider cannot be null");
         
         this.id = id;
-        this.riderUserId = riderUserId;
-        this.driverUserId = driverUserId;
+        this.rider = rider;
+        this.driver = driver;
         this.pickupPostcode = pickupPostcode;
         this.dropPostcode = dropPostcode;
         this.scheduledAt = scheduledAt;
@@ -54,10 +60,10 @@ public class Ride {
         this.version = version;
     }
 
-    // factory for creating a new ride
-    public static Ride create(int riderUserId, String pickupPostcode, String dropPostcode,
+    // factory for creating a new ride with rider object
+    public static Ride create(Rider rider, String pickupPostcode, String dropPostcode,
                                 Instant scheduledAt, int priceCents) throws InvalidRideException, InvalidPostcodeException {
-        Ride ride = new Ride(0, riderUserId, null,
+        Ride ride = new Ride(0, rider, null,
                 pickupPostcode, dropPostcode,
                 scheduledAt, priceCents, Status.REQUESTED, 1);
                 
@@ -67,20 +73,20 @@ public class Ride {
 
     // --- Domain behavior ---
 
-    public void acceptByDriver(int driverUserId) throws InvalidRideStateException {
-        if (this.driverUserId != null) {
+    public void acceptByDriver(Driver driver) throws InvalidRideStateException {
+        if (this.driver != null) {
             throw new InvalidRideStateException("Ride already has a driver");
         }
         canTransitOrFail(Status.ACCEPTED);
 
-        this.driverUserId = driverUserId;
+        this.driver = driver;
         this.status = Status.ACCEPTED;
 
         UnitOfWork.registerDirty(this);
     }
 
-    public void enroute(int driverId) throws InvalidRideStateException {
-        if (!Integer.valueOf(driverId).equals(this.driverUserId)) {
+    public void enroute(Driver driver) throws InvalidRideStateException {
+        if (!driver.equals(this.driver)) {
             throw new InvalidRideStateException("Driver mismatch");
         }
         canTransitOrFail(Status.ENROUTE);
@@ -91,8 +97,8 @@ public class Ride {
         UnitOfWork.registerDirty(this);
     }
 
-    public void complete(int rideID, int driverId) throws InvalidRideStateException {
-        if (!Integer.valueOf(driverId).equals(this.driverUserId)) {
+    public void complete(Driver driver) throws InvalidRideStateException {
+        if (!driver.equals(this.driver)) {
             throw new InvalidRideStateException("Driver mismatch");
         }
         canTransitOrFail(Status.COMPLETED);
@@ -110,15 +116,15 @@ public class Ride {
     }
 
     private void driverAssignedOrFail() throws InvalidRideStateException {
-        if (driverUserId == null) {
+        if (driver == null) {
             throw new InvalidRideStateException("Driver must be assigned");
         }
     }
 
     // --- Getters only ---
     public int getId() { return id; }
-    public int getRiderUserId() { return riderUserId; }
-    public Integer getDriverUserId() { return driverUserId; }
+    public Rider getRider() { return rider; }
+    public Driver getDriver() { return driver; }
     public String getPickupPostcode() { return pickupPostcode; }
     public String getDropPostcode() { return dropPostcode; }
     public Instant getScheduledAt() { return scheduledAt; }
@@ -127,4 +133,18 @@ public class Ride {
     public int getVersion() { return version; }
 
     public void setId(int id) { this.id = id; }
+    
+    /**
+     * Get the payment record for this ride .
+     * Returns null if no payment record exists (ride not completed).
+     */
+    // public PaymentRecord getPaymentRecord(Connection conn) throws DaoException {
+    //     if (paymentRecord == null) {
+    //         List<PaymentRecord> records = PaymentRecordDao.getInstance().findByRideId(conn, this.id);
+    //         if (!records.isEmpty()) {
+    //             paymentRecord = records.get(0); // Should only be one payment per ride
+    //         }
+    //     }
+    //     return paymentRecord;
+    // }
 }

@@ -7,6 +7,7 @@ import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedExce
 
 import java.sql.Connection;
 
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.model.*;
@@ -26,6 +27,23 @@ public class UserService {
             User newUser = User.create(name, email, rawPassword, role);
 
             UnitOfWork.commit();
+
+            // After user id is available, create initial related records
+            try {
+                UnitOfWork.start();
+                // Persist a zero-balance wallet for every user
+                Wallet.create(newUser.getId());
+                // Persist a blank schedule only for drivers
+                if (newUser.isDriver()) {
+                    Schedule.createBlank(newUser.getId());
+                }
+                UnitOfWork.commit();
+            } catch (DuplicateException | VersionMismatchedException | DaoException e) {
+                throw new InternalServiceException("UserService.register related record creation failed: " + e.getMessage(), e);
+            } finally {
+                UnitOfWork.end();
+            }
+
             return newUser;
         } catch (DuplicateException e) {
             throw new DuplicateEmailException("Email already exists", e);
@@ -42,7 +60,9 @@ public class UserService {
             Connection conn = UnitOfWork.getConnection();
 
             String canonical = EmailUtil.canonicalize(email);
-            var user = UserDao.getInstance().findByEmail(conn, canonical);
+            // Load user with wallet and schedule for drivers
+            var user = UserDao.getInstance().findByEmail(conn, canonical, 
+                EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
 
             UnitOfWork.commit();
 

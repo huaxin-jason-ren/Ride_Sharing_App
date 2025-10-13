@@ -1,5 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.service.driver;
 
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
@@ -8,7 +9,10 @@ import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
 import com.unimelb.swen90007.reactexampleapi.model.Driver;
+import com.unimelb.swen90007.reactexampleapi.model.PaymentRecord;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
+import com.unimelb.swen90007.reactexampleapi.model.Rider;
+import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailableException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
@@ -27,10 +31,12 @@ public class DriverRideService {
 
             List<Ride> rides = RideDao.getInstance().findAvailable(conn);
             Driver driver = findDriverById(conn, driverId);
+            
+            // Schedule is now eagerly loaded in the DAO
 
             java.util.ArrayList<Ride> visibleRides = new java.util.ArrayList<>();
             for (Ride r : rides) {
-                if (driver.canSeeRide(conn, r)) {
+                if (driver.canSeeRide(r)) {
                     visibleRides.add(r);
                 }
             }
@@ -49,12 +55,14 @@ public class DriverRideService {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
 
-            // Load ride, driver and schedule
+            // Load ride and driver
             Ride ride = findById(conn, rideId);
             Driver driver = findDriverById(conn, driverId);
+            
+            // Schedule is now eagerly loaded in the DAO
 
             // Accept the ride
-            driver.acceptRide(conn, ride);
+            driver.acceptRide(ride);
 
             UnitOfWork.commit();
             return ride;
@@ -73,13 +81,59 @@ public class DriverRideService {
             Connection conn = UnitOfWork.getConnection();
             
             Driver driver = findDriverById(conn, driverId);
-            Optional<Ride> ride = driver.getCurrentRide(conn);
+            
+            // Load driver's current ride
+            var rideOpt = RideDao.getInstance().findCurrentForDriver(conn, driverId);
+            if (rideOpt.isPresent()) {
+                driver.setCurrentRide(rideOpt.get());
+            }
+            
+            Optional<Ride> ride = driver.getCurrentRide();
 
             UnitOfWork.commit();
             return ride;
         }
         catch (DuplicateException | VersionMismatchedException | DaoException e) { 
             throw new InternalServiceException("DriverRideService.getCurrent RideDao.findCurrentForDriver failed", e); 
+        } finally {
+            UnitOfWork.end();
+        }
+    }
+
+    public Ride completeRide(int rideId, int driverId) throws InvalidRideStateException, InternalServiceException, RideNotFoundException, UserNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            // Load ride and driver
+            Ride ride = findById(conn, rideId);
+            Driver driver = findDriverById(conn, driverId);
+            
+            // Complete the ride (transition from ENROUTE to COMPLETED)
+            ride.complete(driver);
+            
+            // Get rider and driver objects
+            Rider rider = ride.getRider();
+            Driver driverObj = ride.getDriver();
+            
+            // Get wallets
+            Wallet riderWallet = rider.getWallet();
+            Wallet driverWallet = driverObj.getWallet();
+            
+            // Process payment
+            int ridePrice = ride.getPriceCents();
+            riderWallet.debitIfEnough(ridePrice);  // Deduct from rider
+            driverWallet.credit(ridePrice);        // Credit to driver
+            
+            // Create payment record
+            PaymentRecord.create(ride.getId(), ridePrice);
+            
+            UnitOfWork.commit();
+            return ride;
+        } catch (DuplicateException | DaoException e) {
+            throw new InternalServiceException("DriverRideService.completeRide failed", e);
+        } catch (VersionMismatchedException e) {
+            throw new InvalidRideStateException("Ride version mismatch", e);
         } finally {
             UnitOfWork.end();
         }
@@ -99,7 +153,9 @@ public class DriverRideService {
     }
 
     private Driver findDriverById(Connection conn, int driverId) throws UserNotFoundException, DaoException {
-        var user = UserDao.getInstance().findById(conn, driverId);
+        // Load driver with wallet and schedule using flexible eager loading (current ride loaded via RideDao when needed)
+        var user = UserDao.getInstance().findById(conn, driverId,
+            EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
         if (user.isEmpty() || !user.get().isDriver()) {
             throw new UserNotFoundException("User not found");
         }

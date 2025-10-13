@@ -31,12 +31,15 @@ public class Wallet {
         if (amountCents < 0) throw new IllegalArgumentException("amountCents must be >= 0");
         if (balanceCents < amountCents) throw new IllegalArgumentException("Insufficient funds");
         this.balanceCents -= amountCents;
+        UnitOfWork.registerDirty(this);
     }
     
     public void credit(int amountCents) {
         if (amountCents < 0) throw new IllegalArgumentException("amountCents must be >= 0");
         this.balanceCents += amountCents;
+        UnitOfWork.registerDirty(this);
     }
+    
 }
 
 
