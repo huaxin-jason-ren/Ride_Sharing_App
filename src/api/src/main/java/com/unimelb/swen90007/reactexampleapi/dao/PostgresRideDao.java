@@ -17,9 +17,28 @@ import java.util.*;
 public class PostgresRideDao extends Dao implements RideDao {
     final String fieldsWithoutRideId = "rider_user_id, driver_user_id, pickup_postcode, drop_postcode, scheduled_at, price_cents, status, version";
     final String fields = "ride_id, " + fieldsWithoutRideId;
+    
+    // Field constants for ride queries
+    private static final String RIDE_FIELDS = "r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, r.scheduled_at, r.price_cents, r.status, r.version";
+    private static final String RIDER_FIELDS = "ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version";
+    private static final String DRIVER_FIELDS = "du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email, du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version";
 
     private static final PostgresRideDao instance = new PostgresRideDao();
     public static PostgresRideDao getInstance() { return instance; }
+
+    /**
+     * Build the base ride query with all related objects.
+     */
+    private String buildRideQuery() {
+        return String.format("""
+            SELECT %s, %s, %s
+            FROM %s.rides r
+            JOIN %s.users ru ON r.rider_user_id = ru.user_id
+            LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
+            """, 
+            RIDE_FIELDS, RIDER_FIELDS, DRIVER_FIELDS, 
+            schema, schema, schema);
+    }
 
     @Override
     public void insert(Connection conn, Ride ride) throws DaoException, DuplicateException {
@@ -59,113 +78,57 @@ public class PostgresRideDao extends Dao implements RideDao {
 
     @Override
     public Optional<Ride> findById(Connection conn, int id) throws DaoException {
-        final String sql = """
-        SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
-               r.scheduled_at, r.price_cents, r.status, r.version,
-               ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
-               du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
-          FROM %s.rides r
-          JOIN %s.users ru ON r.rider_user_id = ru.user_id
-          LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
-         WHERE r.ride_id = ?
-    """.formatted(schema, schema, schema);
+        String sql = buildRideQuery() + " WHERE r.ride_id = ?";
         return queryOne(conn, sql, ps -> ps.setInt(1, id));
     }
 
     @Override
     public Optional<Ride> findCurrentForRider(Connection conn, int riderId) throws DaoException {
-        final String sql = """
-            SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
-                   r.scheduled_at, r.price_cents, r.status, r.version,
-                   ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-                   ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
-                   du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-                   du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
-              FROM %s.rides r
-              JOIN %s.users ru ON r.rider_user_id = ru.user_id
-              LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
-             WHERE r.rider_user_id = ?
-               AND r.status NOT IN ('COMPLETED'::app.ride_status, 'CANCELLED'::app.ride_status)
-             ORDER BY r.created_at DESC
-             LIMIT 1
-        """.formatted(schema, schema, schema);
+        String sql = buildRideQuery() + """
+            WHERE r.rider_user_id = ?
+              AND r.status NOT IN ('COMPLETED'::app.ride_status, 'CANCELLED'::app.ride_status)
+            ORDER BY r.created_at DESC
+            LIMIT 1
+        """;
         return queryOne(conn, sql, ps -> ps.setInt(1, riderId));
     }
 
     @Override
     public Optional<Ride> findCurrentForDriver(Connection conn, int driverId) throws DaoException {
-        final String sql = """
-            SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
-                   r.scheduled_at, r.price_cents, r.status, r.version,
-                   ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-                   ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
-                   du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-                   du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
-              FROM %s.rides r
-              JOIN %s.users ru ON r.rider_user_id = ru.user_id
-              LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
-             WHERE r.driver_user_id = ?
-               AND r.status IN ('ACCEPTED'::app.ride_status, 'ENROUTE'::app.ride_status)
-             ORDER BY r.created_at DESC
-             LIMIT 1
-        """.formatted(schema, schema, schema);
+        String sql = buildRideQuery() + """
+            WHERE r.driver_user_id = ?
+              AND r.status IN ('ACCEPTED'::app.ride_status, 'ENROUTE'::app.ride_status)
+            ORDER BY r.created_at DESC
+            LIMIT 1
+        """;
         return queryOne(conn, sql, ps -> ps.setInt(1, driverId));
     }
 
     @Override
     public List<Ride> findAvailable(Connection conn) throws DaoException {
-        final String sql = """
-        SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
-               r.scheduled_at, r.price_cents, r.status, r.version,
-               ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
-               du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
-          FROM %s.rides r
-          JOIN %s.users ru ON r.rider_user_id = ru.user_id
-          LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
-         WHERE r.status = 'REQUESTED'::app.ride_status
-           AND r.driver_user_id IS NULL
-         ORDER BY r.created_at DESC
-    """.formatted(schema, schema, schema);
+        String sql = buildRideQuery() + """
+            WHERE r.status = 'REQUESTED'::app.ride_status
+              AND r.driver_user_id IS NULL
+            ORDER BY r.created_at DESC
+        """;
         return queryMany(conn, sql, ps -> {}); // no params
     }
 
     @Override
     public List<Ride> findByRiderId(Connection conn, int riderId) throws DaoException {
-        final String sql = """
-        SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
-               r.scheduled_at, r.price_cents, r.status, r.version,
-               ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
-               du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
-          FROM %s.rides r
-          JOIN %s.users ru ON r.rider_user_id = ru.user_id
-          LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
-         WHERE r.rider_user_id = ?
-         ORDER BY r.created_at DESC
-    """.formatted(schema, schema, schema);
+        String sql = buildRideQuery() + """
+            WHERE r.rider_user_id = ?
+            ORDER BY r.created_at DESC
+        """;
         return queryMany(conn, sql, ps -> ps.setInt(1, riderId));
     }
 
     @Override
     public List<Ride> findByDriverId(Connection conn, int driverId) throws DaoException {
-        final String sql = """
-        SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
-               r.scheduled_at, r.price_cents, r.status, r.version,
-               ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
-               du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
-          FROM %s.rides r
-          JOIN %s.users ru ON r.rider_user_id = ru.user_id
-          LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
-         WHERE r.driver_user_id = ?
-         ORDER BY r.created_at DESC
-    """.formatted(schema, schema, schema);
+        String sql = buildRideQuery() + """
+            WHERE r.driver_user_id = ?
+            ORDER BY r.created_at DESC
+        """;
         return queryMany(conn, sql, ps -> ps.setInt(1, driverId));
     }
 
