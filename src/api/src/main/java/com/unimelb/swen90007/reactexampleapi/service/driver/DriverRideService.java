@@ -33,10 +33,7 @@ public class DriverRideService {
             List<Ride> rides = RideDao.getInstance().findAvailable(conn);
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule
-            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
-            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
-            driver.setSchedule(schedule);
+            // Schedule is now eagerly loaded in the DAO
 
             java.util.ArrayList<Ride> visibleRides = new java.util.ArrayList<>();
             for (Ride r : rides) {
@@ -63,10 +60,7 @@ public class DriverRideService {
             Ride ride = findById(conn, rideId);
             Driver driver = findDriverById(conn, driverId);
             
-            // Load driver's schedule
-            var scheduleOpt = ScheduleDao.getInstance().findByDriverId(conn, driverId);
-            Schedule schedule = scheduleOpt.orElse(Schedule.createBlank(driverId));
-            driver.setSchedule(schedule);
+            // Schedule is now eagerly loaded in the DAO
 
             // Accept the ride
             driver.acceptRide(ride);

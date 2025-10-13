@@ -68,6 +68,10 @@ public abstract class User {
         return wallet;
     }
 
+    public void setWallet(Wallet wallet) {
+        this.wallet = wallet;
+    }
+
     public static User create(String name, String email, String rawPassword, Role role) throws InvalidUserException {
        if (rawPassword == null) throw new InvalidUserException("password is required");
        if (rawPassword.length() < 6) throw new InvalidUserException("password too short");

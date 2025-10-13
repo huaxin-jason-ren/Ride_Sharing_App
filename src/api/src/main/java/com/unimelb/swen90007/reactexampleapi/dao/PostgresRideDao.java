@@ -63,9 +63,9 @@ public class PostgresRideDao extends Dao implements RideDao {
         SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
                r.scheduled_at, r.price_cents, r.status, r.version,
                ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password_hash as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
+               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
                du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password_hash as driver_password_hash, du.user_role as driver_role, du.version as driver_version
+               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
           FROM %s.rides r
           JOIN %s.users ru ON r.rider_user_id = ru.user_id
           LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
@@ -80,9 +80,9 @@ public class PostgresRideDao extends Dao implements RideDao {
             SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
                    r.scheduled_at, r.price_cents, r.status, r.version,
                    ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-                   ru.user_password_hash as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
+                   ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
                    du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-                   du.user_password_hash as driver_password_hash, du.user_role as driver_role, du.version as driver_version
+                   du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
               FROM %s.rides r
               JOIN %s.users ru ON r.rider_user_id = ru.user_id
               LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
@@ -100,9 +100,9 @@ public class PostgresRideDao extends Dao implements RideDao {
             SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
                    r.scheduled_at, r.price_cents, r.status, r.version,
                    ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-                   ru.user_password_hash as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
+                   ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
                    du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-                   du.user_password_hash as driver_password_hash, du.user_role as driver_role, du.version as driver_version
+                   du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
               FROM %s.rides r
               JOIN %s.users ru ON r.rider_user_id = ru.user_id
               LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
@@ -120,9 +120,9 @@ public class PostgresRideDao extends Dao implements RideDao {
         SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
                r.scheduled_at, r.price_cents, r.status, r.version,
                ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password_hash as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
+               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
                du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password_hash as driver_password_hash, du.user_role as driver_role, du.version as driver_version
+               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
           FROM %s.rides r
           JOIN %s.users ru ON r.rider_user_id = ru.user_id
           LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
@@ -139,9 +139,9 @@ public class PostgresRideDao extends Dao implements RideDao {
         SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
                r.scheduled_at, r.price_cents, r.status, r.version,
                ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password_hash as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
+               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
                du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password_hash as driver_password_hash, du.user_role as driver_role, du.version as driver_version
+               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
           FROM %s.rides r
           JOIN %s.users ru ON r.rider_user_id = ru.user_id
           LEFT JOIN %s.users du ON r.driver_user_id = du.user_id
@@ -157,9 +157,9 @@ public class PostgresRideDao extends Dao implements RideDao {
         SELECT r.ride_id, r.rider_user_id, r.driver_user_id, r.pickup_postcode, r.drop_postcode, 
                r.scheduled_at, r.price_cents, r.status, r.version,
                ru.user_id as rider_id, ru.user_name as rider_name, ru.user_email as rider_email, 
-               ru.user_password_hash as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
+               ru.user_password as rider_password_hash, ru.user_role as rider_role, ru.version as rider_version,
                du.user_id as driver_id, du.user_name as driver_name, du.user_email as driver_email,
-               du.user_password_hash as driver_password_hash, du.user_role as driver_role, du.version as driver_version
+               du.user_password as driver_password_hash, du.user_role as driver_role, du.version as driver_version
           FROM %s.rides r
           JOIN %s.users ru ON r.rider_user_id = ru.user_id
           LEFT JOIN %s.users du ON r.driver_user_id = du.user_id

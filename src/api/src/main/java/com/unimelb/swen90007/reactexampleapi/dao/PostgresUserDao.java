@@ -51,7 +51,17 @@ public class PostgresUserDao extends Dao implements UserDao {
             ps.setString(1, canonicalEmail);
 
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
+                if (rs.next()) {
+                    User user = mapRow(rs);
+                    // Eagerly load wallet
+                    loadWallet(conn, user);
+                    // Eagerly load schedule if user is a driver
+                    if (user.isDriver()) {
+                        loadSchedule(conn, (Driver) user);
+                    }
+                    return Optional.of(user);
+                }
+                return Optional.empty();
             } 
         } catch (SQLException e) {
             throw new DaoException("UserDao.findByEmail failed", e);
@@ -72,7 +82,17 @@ public class PostgresUserDao extends Dao implements UserDao {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
+                if (rs.next()) {
+                    User user = mapRow(rs);
+                    // Eagerly load wallet
+                    loadWallet(conn, user);
+                    // Eagerly load schedule if user is a driver
+                    if (user.isDriver()) {
+                        loadSchedule(conn, (Driver) user);
+                    }
+                    return Optional.of(user);
+                }
+                return Optional.empty();
             } 
         } catch (InvalidUserException e) {
             // not possible
@@ -126,5 +146,35 @@ public class PostgresUserDao extends Dao implements UserDao {
         int version = rs.getInt("version");
 
         return User.of(id, name, email, passwordHash, role, version);
+    }
+
+    private void loadWallet(Connection conn, User user) throws DaoException {
+        try {
+            var optWallet = WalletDao.getInstance().findByUserId(conn, user.getId());
+            if (optWallet.isPresent()) {
+                user.setWallet(optWallet.get());
+            } else {
+                // Create wallet in memory only (not persisted)
+                Wallet wallet = new Wallet(user.getId(), 0, 1);
+                user.setWallet(wallet);
+            }
+        } catch (Exception e) {
+            throw new DaoException("Failed to load wallet for user " + user.getId(), e);
+        }
+    }
+
+    private void loadSchedule(Connection conn, Driver driver) throws DaoException {
+        try {
+            var optSchedule = ScheduleDao.getInstance().findByDriverId(conn, driver.getId());
+            if (optSchedule.isPresent()) {
+                driver.setSchedule(optSchedule.get());
+            } else {
+                // Create schedule in memory only (not persisted)
+                Schedule schedule = Schedule.createBlankInMemory(driver.getId());
+                driver.setSchedule(schedule);
+            }
+        } catch (Exception e) {
+            throw new DaoException("Failed to load schedule for driver " + driver.getId(), e);
+        }
     }
 }
