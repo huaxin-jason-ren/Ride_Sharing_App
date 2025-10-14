@@ -1,9 +1,7 @@
 package com.unimelb.swen90007.reactexampleapi.service.driver;
 
-import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
-import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
-import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
-import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
+import com.unimelb.swen90007.reactexampleapi.api.exception.ForbiddenException;
+import com.unimelb.swen90007.reactexampleapi.dao.*;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
@@ -21,6 +19,7 @@ import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundExcep
 
 import java.sql.Connection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class DriverRideService {
@@ -113,12 +112,16 @@ public class DriverRideService {
             ride.complete(driver);
             
             // Get rider and driver objects
-            Rider rider = ride.getRider();
-            Driver driverObj = ride.getDriver();
-            
-            // Get wallets
-            Wallet riderWallet = rider.getWallet();
-            Wallet driverWallet = driverObj.getWallet();
+            Rider rider = (Rider) UserDao.getInstance()
+                    .findById(conn, ride.getRider().getId(), EagerLoadOption.WALLET)
+                    .orElseThrow(() -> new UserNotFoundException("Rider not found"));
+
+            Driver driverFull = (Driver) UserDao.getInstance()
+                    .findById(conn, driver.getId(), EagerLoadOption.WALLET)
+                    .orElseThrow(() -> new UserNotFoundException("Driver not found"));
+
+            Wallet riderWallet  = rider.getWallet();
+            Wallet driverWallet = driverFull.getWallet();
             
             // Process payment
             int ridePrice = ride.getPriceCents();
@@ -161,4 +164,51 @@ public class DriverRideService {
         }
         return (Driver) user.get();
     }
+
+    public Ride beginRide(int driverId, int rideId)
+            throws InternalServiceException, UserNotFoundException,
+            InvalidRideStateException, RideNotFoundException, ForbiddenException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            Driver driver = findDriverById(conn, driverId);
+            Ride ride = findById(conn, rideId);
+
+            ride.enroute(driver);
+
+            UnitOfWork.commit();
+            return ride;
+
+        } catch (VersionMismatchedException e) {
+            throw new InvalidRideStateException("Ride version mismatch", e);
+        } catch (DuplicateException | DaoException e) {
+            throw new InternalServiceException("DriverRideService.beginRide failed", e);
+        } finally {
+            UnitOfWork.end();
+        }
+    }
+
+    public List<Map<String, Object>> getRideHistory(int driverId)
+            throws InternalServiceException, UserNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            findDriverById(conn, driverId);
+            List<Map<String, Object>> items =
+                    PostgresPaymentRecordDao.getInstance().findDriverHistoryWithPayment(conn, driverId);
+
+            UnitOfWork.commit();
+            return items;
+        } catch (DaoException | DuplicateException e) {
+            throw new InternalServiceException("DriverRideService.getRideHistory failed", e);
+        } catch (VersionMismatchedException e) {
+            throw new RuntimeException(e);
+        } finally {
+            UnitOfWork.end();
+        }
+    }
+
+
 }

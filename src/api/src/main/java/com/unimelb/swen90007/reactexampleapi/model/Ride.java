@@ -86,7 +86,7 @@ public class Ride {
     }
 
     public void enroute(Driver driver) throws InvalidRideStateException {
-        if (!driver.equals(this.driver)) {
+        if (this.driver == null || driver.getId() != this.driver.getId()) {
             throw new InvalidRideStateException("Driver mismatch");
         }
         canTransitOrFail(Status.ENROUTE);
@@ -97,8 +97,19 @@ public class Ride {
         UnitOfWork.registerDirty(this);
     }
 
+    public void cancel(Rider rider) throws InvalidRideStateException {
+        if (this.rider == null || rider.getId() != this.rider.getId()) {
+            throw new InvalidRideStateException("Rider mismatch");
+        }
+        canTransitOrFail(Status.CANCELLED);
+        this.status = Status.CANCELLED;
+        UnitOfWork.registerDirty(this);
+
+    }
+
+
     public void complete(Driver driver) throws InvalidRideStateException {
-        if (!driver.equals(this.driver)) {
+        if (this.driver == null || driver.getId() != this.driver.getId()) {
             throw new InvalidRideStateException("Driver mismatch");
         }
         canTransitOrFail(Status.COMPLETED);

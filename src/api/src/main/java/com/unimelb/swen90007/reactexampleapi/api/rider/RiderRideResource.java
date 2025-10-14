@@ -11,11 +11,9 @@ import com.unimelb.swen90007.reactexampleapi.api.exception.InvalidParameterExcep
 import com.unimelb.swen90007.reactexampleapi.api.exception.UnauthorizedException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.service.UserService;
-import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.QuoteMismatchException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.InsufficientFundsException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.*;
 import com.unimelb.swen90007.reactexampleapi.service.rider.RiderRideService;
 import com.unimelb.swen90007.reactexampleapi.util.StringUtil;
 import jakarta.servlet.ServletConfig;
@@ -45,8 +43,16 @@ public class RiderRideResource extends BaseResource {
     }
 
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        String p = path(req);
+
+        if (p.matches("^/\\d+/cancel$")) {
+            handleCancel(req, resp);
+            return;
+        }
+
         switch (path(req)) {
             case "/quote" -> handleQuote(req, resp);
+
             case "" , "/" -> handleCreate(req, resp);
             default -> notFound(resp);
         }
@@ -55,7 +61,71 @@ public class RiderRideResource extends BaseResource {
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         switch (path(req)) {
             case "/current" -> handleCurrent(req, resp);
+            case "/history" -> handleHistory(req, resp);
             default -> notFound(resp);
+        }
+    }
+
+    /**
+     * GET /rider/rides/history
+     *
+     * Description:
+     *   Retrieves the ride history for the authenticated rider.
+     *   Each ride record includes pickup and drop-off locations, scheduled time,
+     *   price, current status, and optional fields (driver name, fare paid, payment timestamp)
+     *   depending on ride completion status.
+     *
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = RIDER.
+     *
+     * Query Params: none
+     * Path Params: none
+     * Body: none
+     *
+     * 200 Response JSON:
+     * {
+     *   "items": [
+     *     {
+     *       "id": 123,
+     *       "status": "COMPLETED",
+     *       "scheduledAt": "2025-10-13T08:30:00Z",
+     *       "priceCents": 1500,
+     *       "pickupPostcode": "3000",
+     *       "dropPostcode": "3053",
+     *       "driverUserId": 45,
+     *       "driverName": "John Driver",
+     *       "farePaidCents": 1500,
+     *       "paymentTimestamp": "2025-10-13T09:00:00Z"
+     *     },
+     *     {
+     *       "id": 124,
+     *       "status": "REQUESTED",
+     *       "scheduledAt": "2025-10-14T10:00:00Z",
+     *       "priceCents": 1200,
+     *       "pickupPostcode": "3010",
+     *       "dropPostcode": "3052"
+     *
+     *     }
+     *   ]
+     * }
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires RIDER role" }
+     * 500: { "error": "Failed to get rider ride history" }
+     */
+
+    private void handleHistory(HttpServletRequest req, HttpServletResponse resp) throws IOException{
+        try {
+            Rider rider = getCurrentRiderOrFail(resp);
+            var items = rideService.getRideHistory(rider.getId());
+            writeJson(resp, 200, java.util.Map.of("items", items));
+        } catch (UnauthorizedException e) {
+            unauthorized(resp, e.getMessage());
+        } catch (UserNotFoundException | ForbiddenException e) {
+            forbidden(resp, e.getMessage());
+        } catch (InternalServiceException e) {
+            serverError(resp, "Failed to get rider ride history");
         }
     }
 
@@ -170,6 +240,52 @@ public class RiderRideResource extends BaseResource {
             serverError(resp, "Create ride failed: " + e.getMessage());
         }
     }
+    /**
+     * POST /rider/rides/{id}/cancel
+     *
+     * Description:
+     *   Rider cancels a ride request that is still in REQUESTED state.
+     *   On success, transitions the ride to CANCELLED.
+     *
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = RIDER.
+     *
+     * Path Params:
+     *   - {id}: integer ride id
+     *
+     * Body: none
+     *
+     * 200 Response JSON:
+     *   Ride  // updated ride now in CANCELLED status
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Ride does not belong to this rider" }
+     * 400: { "error": "Bad Request", "detail": "Ride not found" }
+     * 409: { "error": "Conflict", "detail": "Invalid ride state or version mismatch" }
+     * 500: { "error": "Internal Server Error", "detail": "Cancel ride failed" }
+     */
+    private void handleCancel(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            Rider rider = getCurrentRiderOrFail(resp);
+            int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+
+            Ride updated = rideService.cancelRide(rider.getId(), rideId);
+
+            writeJson(resp, 200, updated);
+        } catch (UnauthorizedException e) {
+            unauthorized(resp, e.getMessage());
+        } catch (ForbiddenException | UserNotFoundException e) {
+            forbidden(resp, e.getMessage());
+        } catch (RideNotFoundException e) {
+            badRequest(resp, e.getMessage());
+        } catch (InvalidRideStateException e) {
+            conflict(resp, e.getMessage());
+        } catch (InternalServiceException e) {
+            serverError(resp, "Cancel ride failed");
+        }
+    }
+
 
     /**
      * GET /rider/rides/current

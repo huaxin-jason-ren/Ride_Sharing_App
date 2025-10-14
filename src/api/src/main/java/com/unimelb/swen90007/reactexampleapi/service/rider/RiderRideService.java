@@ -1,25 +1,19 @@
 package com.unimelb.swen90007.reactexampleapi.service.rider;
 
-import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
-import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
-import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
-import com.unimelb.swen90007.reactexampleapi.dao.RideDao;
+import com.unimelb.swen90007.reactexampleapi.dao.*;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
-import com.unimelb.swen90007.reactexampleapi.model.Quote;
-import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.model.Rider;
+import com.unimelb.swen90007.reactexampleapi.api.exception.ForbiddenException;
+import com.unimelb.swen90007.reactexampleapi.model.*;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.QuoteMismatchException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
-import com.unimelb.swen90007.reactexampleapi.service.exception.InsufficientFundsException;
+import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.*;
 
 import java.sql.Connection;
-import java.util.Optional;
+import java.util.*;
 
 public class RiderRideService {
     public Quote quote(String pickupPostcode, String dropPostcode) throws InvalidPostcodeException {
@@ -67,8 +61,8 @@ public class RiderRideService {
             if (rideOpt.isPresent()) {
                 rider.setCurrentRide(rideOpt.get());
             }
-            
             var ride = rider.getCurrentRide();
+
 
             UnitOfWork.commit();
             return ride; 
@@ -86,4 +80,51 @@ public class RiderRideService {
         }
         return (Rider) user.get();
     }
+
+    public Ride cancelRide(int riderId, int rideId)
+            throws InternalServiceException, UserNotFoundException, ForbiddenException, InvalidRideStateException, RideNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+            Rider rider = findRiderById(conn, riderId);
+            var rideOpt = RideDao.getInstance().findById(conn, rideId);
+            Ride ride = rideOpt.get();
+            ride.cancel(rider);
+            UnitOfWork.commit();
+
+            return ride;
+        } catch (VersionMismatchedException e) {
+            throw new InvalidRideStateException("Ride version mismatch", e);
+        } catch (DuplicateException | DaoException e) {
+            throw new InternalServiceException("RiderRideService.cancelRide failed", e);
+        } finally {
+            UnitOfWork.end();
+        }
+    }
+
+    public List<Map<String, Object>> getRideHistory(int riderId)
+            throws InternalServiceException, UserNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            //  check user exist and is rider
+            findRiderById(conn, riderId);
+
+            List<Map<String, Object>> items =
+                    PostgresPaymentRecordDao.getInstance().findRiderHistoryWithPayment(conn, riderId);
+
+            UnitOfWork.commit();
+            return items;
+        } catch (DaoException | VersionMismatchedException|DuplicateException e) {
+            throw new InternalServiceException("RiderRideService.getRideHistory failed", e);
+        } catch (UserNotFoundException e) {
+            throw new UserNotFoundException("User not found");
+        }
+        finally {
+            UnitOfWork.end();
+        }
+    }
+
+
 }
