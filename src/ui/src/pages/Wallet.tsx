@@ -11,9 +11,6 @@ interface Wallet {
     balanceCents: number;
 }
 
-interface TopUpRequest {
-    amountCents: number;
-}
 
 export default function WalletPage() {
     const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -38,7 +35,8 @@ export default function WalletPage() {
             setError(null);
             
             // Fetch wallet balance
-            const walletResponse = await fetchWithRefresh(`${API_BASE}/wallet`, {
+            const path = isDriver ? '/driver/wallet' : '/rider/wallet';
+            const walletResponse = await fetchWithRefresh(`${API_BASE}${path}`, {
                 method: 'GET',
                 headers: { 'Content-Type': 'application/json' }
             });
@@ -71,10 +69,10 @@ export default function WalletPage() {
 
             const amountCents = Math.round(Number(topUpAmount) * 100); // Convert dollars to cents
             
-            const response = await fetchWithRefresh(`${API_BASE}/wallet/topup`, {
+            const response = await fetchWithRefresh(`${API_BASE}/rider/wallet/credit`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amountCents })
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ amountCents: String(amountCents) })
             });
 
             if (response.ok) {
@@ -276,7 +274,7 @@ export default function WalletPage() {
                                 marginRight: '10px'
                             }}
                         >
-                            💰 Add Funds
+                            Add Funds
                         </button>
                     )}
                     <button
@@ -291,7 +289,7 @@ export default function WalletPage() {
                             cursor: 'pointer'
                         }}
                     >
-                        🔄 Refresh
+                         Refresh
                     </button>
                 </div>
 
