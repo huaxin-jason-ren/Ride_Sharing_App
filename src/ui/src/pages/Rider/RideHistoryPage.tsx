@@ -6,12 +6,14 @@ import { fetchWithRefresh } from '../../Auth';
 
 interface HistoricalRide {
     id: number;
-    status: string;
-    scheduledAt: string;
-    priceCents: number;
+    status: string; // REQUESTED | ACCEPTED | ENROUTE | COMPLETED | CANCELLED
+    // price is optional; only shown when COMPLETED and formatted in dollars
+    priceCents?: number;
     pickupPostcode: string;
     dropPostcode: string;
-    driverUserId?: number;
+    // Optional fields that may be provided by the backend when a ride is completed
+    driverName?: string;
+    paidAt?: string; // timestamp of payment
 }
 
 export default function RideHistoryPage() {
@@ -62,9 +64,27 @@ export default function RideHistoryPage() {
                 }}
             >
                 <div style={{ marginBottom: '6px' }}>
-                    <strong>Ride ID:</strong> {ride.id}
+                    <strong>Pickup:</strong> {ride.pickupPostcode}
                 </div>
                 <div style={{ marginBottom: '6px' }}>
+                    <strong>Destination:</strong> {ride.dropPostcode}
+                </div>
+                {ride.status === 'COMPLETED' && typeof ride.priceCents === 'number' && (
+                    <div style={{ marginBottom: '6px' }}>
+                        <strong>Fare paid:</strong> {formatCentsToDollars(ride.priceCents)}
+                    </div>
+                )}
+                {ride.status === 'COMPLETED' && ride.paidAt && (
+                    <div style={{ marginBottom: '6px' }}>
+                        <strong>Timestamp of payment:</strong> {formatDateTime(ride.paidAt)}
+                    </div>
+                )}
+                {ride.status === 'COMPLETED' && ride.driverName && (
+                    <div style={{ marginBottom: '6px' }}>
+                        <strong>Driver’s name:</strong> {ride.driverName}
+                    </div>
+                )}
+                <div>
                     <strong>Status:</strong>{' '}
                     <span style={{
                         color: ride.status === 'COMPLETED' ? '#28a745' : '#dc3545',
@@ -73,23 +93,6 @@ export default function RideHistoryPage() {
                         {ride.status}
                     </span>
                 </div>
-                <div style={{ marginBottom: '6px' }}>
-                    <strong>Date:</strong> {formatDateTime(ride.scheduledAt)}
-                </div>
-                <div style={{ marginBottom: '6px' }}>
-                    <strong>Fare:</strong> {formatCentsToDollars(ride.priceCents)}
-                </div>
-                <div style={{ marginBottom: '6px' }}>
-                    <strong>Pickup:</strong> {ride.pickupPostcode}
-                </div>
-                <div style={{ marginBottom: '6px' }}>
-                    <strong>Dropoff:</strong> {ride.dropPostcode}
-                </div>
-                {ride.driverUserId && (
-                    <div>
-                        <strong>Driver ID:</strong> {ride.driverUserId}
-                    </div>
-                )}
             </div>
         );
     };
