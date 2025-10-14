@@ -39,7 +39,18 @@ export default function RideHistoryPage() {
 
             if (response.ok) {
                 const data = await response.json();
-                setRides(Array.isArray(data.items) ? data.items : []);
+                const items = Array.isArray(data.items) ? data.items : [];
+                const normalized: HistoricalRide[] = items.map((item: any) => ({
+                    id: item.id,
+                    status: item.status,
+                    pickupPostcode: item.pickupPostcode,
+                    dropPostcode: item.dropPostcode,
+                    // Map rider-side payment fields
+                    priceCents: typeof item.priceCents === 'number' ? item.priceCents : item.farePaidCents,
+                    paidAt: item.paidAt ?? item.paymentTimestamp,
+                    driverName: item.driverName
+                }));
+                setRides(normalized);
             } else {
                 const jsonResponse = await response.json();
                 throw new Error(`Failed to fetch ride history: ${jsonResponse.error}`);
