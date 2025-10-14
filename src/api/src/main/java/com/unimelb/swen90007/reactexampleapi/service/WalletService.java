@@ -1,48 +1,88 @@
 package com.unimelb.swen90007.reactexampleapi.service;
 
-import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
+import java.sql.Connection;
+
+import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
+import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
+import com.unimelb.swen90007.reactexampleapi.model.Rider;
+import com.unimelb.swen90007.reactexampleapi.model.User;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 
-/** Orchestrates wallet operations; Services should use this instead of DAOs directly. */
+/**
+ * Service for wallet operations.
+ * Handles viewing and updating wallet balances for riders and drivers.
+ * 
+ * Business Rules:
+ * - Riders can view and credit their wallet
+ * - Drivers can only view their wallet (cannot update)
+ * - All wallet operations are atomic transactions
+ */
 public class WalletService {
-    private final WalletDao dao;
 
-    public WalletService(WalletDao walletDao) { 
-        this.dao = walletDao; 
-    }
-
-    public Wallet findByUserId(int userId) throws InternalServiceException {
+    /**
+     * Get wallet balance for a user.
+     * Works for both riders and drivers.
+     */
+    public Wallet getWallet(int userId) throws InternalServiceException, UserNotFoundException {
         try {
-            return dao.findByUserId(userId).orElseGet(() -> new Wallet(userId, 0));
-        } catch (DaoException e) {
-            throw new InternalServiceException("WalletService.getByUserId WalletDao.findByUserId failed", e);
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+            
+            // Verify user exists
+            var userOpt = UserDao.getInstance().findById(conn, userId, EagerLoadOption.WALLET);
+            if (userOpt.isEmpty()) {
+                throw new UserNotFoundException("User not found");
+            }
+            
+            User user = userOpt.get();
+            Wallet wallet = user.getWallet();
+            
+            UnitOfWork.commit();
+            return wallet;
+        } catch (DuplicateException | VersionMismatchedException | DaoException e) {
+            throw new InternalServiceException("WalletService.getWallet failed", e);
+        } finally {
+            UnitOfWork.end();
         }
     }
 
-    public boolean debitIfEnough(int userId, int amountCents) {
+    /**
+     * Credit amount to a rider's wallet.
+     * Only riders can credit their wallet - drivers cannot.
+     */
+    public Wallet creditWallet(int userId, int amountCents) throws InternalServiceException, UserNotFoundException {
         try {
-            Wallet wallet = dao.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user " + userId));
-            try {
-                wallet.debitIfEnough(amountCents); // domain logic
-            } catch (IllegalArgumentException e) {
-                return false; // insufficient funds or invalid amount
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+            
+            // Verify user exists and is a rider
+            var userOpt = UserDao.getInstance().findById(conn, userId, EagerLoadOption.WALLET);
+            if (userOpt.isEmpty()) {
+                throw new UserNotFoundException("User not found");
             }
-            dao.save(wallet); // persist updated balance
-            return true;
-        } catch (DaoException e) { throw new RuntimeException("debitIfEnough failed", e); }
+            
+            User user = userOpt.get();
+            if (!user.isRider()) {
+                throw new InternalServiceException("Only riders can credit their wallet");
+            }
+            
+            Rider rider = (Rider) user;
+            Wallet wallet = rider.getWallet();
+            wallet.credit(amountCents);
+            
+            UnitOfWork.commit();
+            return wallet;
+        } catch (DuplicateException | VersionMismatchedException | DaoException e) {
+            throw new InternalServiceException("WalletService.creditWallet failed", e);
+        } finally {
+            UnitOfWork.end();
+        }
     }
 
-    public void credit(int userId, int amountCents) {
-        try {
-            Wallet wallet = dao.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user " + userId));
-            wallet.credit(amountCents); // domain logic
-            dao.save(wallet);     // persist updated balance
-        } catch (DaoException e) { throw new RuntimeException("credit failed", e); }
-    }
 }
-
-

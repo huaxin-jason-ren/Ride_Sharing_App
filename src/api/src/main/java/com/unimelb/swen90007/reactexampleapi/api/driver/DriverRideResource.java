@@ -6,6 +6,7 @@ import com.unimelb.swen90007.reactexampleapi.api.context_listener.UserServiceCon
 import com.unimelb.swen90007.reactexampleapi.api.exception.ForbiddenException;
 import com.unimelb.swen90007.reactexampleapi.api.exception.UnauthorizedException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
 import com.unimelb.swen90007.reactexampleapi.model.Driver;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
@@ -49,9 +50,13 @@ public class DriverRideResource extends BaseResource {
         switch (path(req)) {
             case "/available" -> handleListAvailable(req, resp);
             case "/current" -> handleCurrent(req, resp);
+            case "/history" -> handleHistory(req, resp);
             default -> notFound(resp);
         }
     }
+
+
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String p = path(req);
@@ -59,8 +64,18 @@ public class DriverRideResource extends BaseResource {
             handleAccept(req, resp);
             return;
         }
+        if (p.matches("^/\\d+/complete$")) {
+            handleComplete(req, resp);
+            return;
+        }
+        if (p.matches("^/\\d+/begin$")) {
+            handleBegin(req, resp);
+            return;
+        }
         notFound(resp);
     }
+
+
 
     /**
      * GET /driver/rides/available
@@ -135,6 +150,70 @@ public class DriverRideResource extends BaseResource {
         }
     }
 
+    /**
+     * GET /driver/rides/history
+     *
+     * Description:
+     *   Retrieves the ride history for the authenticated driver.
+     *   Each ride record includes pickup and drop-off locations, scheduled time,
+     *   price, current status, and optional fields (rider name, fare received, payment timestamp)
+     *   depending on ride completion status.
+     *
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
+     *
+     * Query Params: none
+     * Path Params: none
+     * Body: none
+     *
+     * 200 Response JSON:
+     * {
+     *   "items": [
+     *     {
+     *       "id": 123,
+     *       "status": "COMPLETED",
+     *       "scheduledAt": "2025-10-13T08:30:00Z",
+     *       "priceCents": 1500,
+     *       "pickupPostcode": "3000",
+     *       "dropPostcode": "3053",
+     *       "riderUserId": 12,
+     *       "riderName": "Alice Rider",
+     *       "fareReceivedCents": 1500,
+     *       "paymentTimestamp": "2025-10-13T09:00:00Z"
+     *     },
+     *     {
+     *       "id": 124,
+     *       "status": "ENROUTE",
+     *       "scheduledAt": "2025-10-14T10:00:00Z",
+     *       "priceCents": 1200,
+     *       "pickupPostcode": "3010",
+     *       "dropPostcode": "3052",
+     *       "riderUserId": 14,
+     *       "riderName": "Bob Rider"
+     *
+     *     }
+     *   ]
+     * }
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
+     * 500: { "error": "Get ride history failed" }
+     */
+    private void handleHistory(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            Driver driver = getCurrentDriverOrFail(resp);
+            List<Map<String, Object>> history = driverService.getRideHistory(driver.getId());
+            writeJson(resp, 200, Map.of("items", history));
+        } catch (UnauthorizedException e) {
+            unauthorized(resp, e.getMessage());
+        } catch (UserNotFoundException | ForbiddenException e) {
+            forbidden(resp, e.getMessage());
+        } catch (InternalServiceException e) {
+            serverError(resp, "Get ride history failed");
+        }
+    }
+
      /**
      * POST /driver/rides/{id}/accept
      *
@@ -179,6 +258,100 @@ public class DriverRideResource extends BaseResource {
         }
     }
 
+    /**
+     * POST /driver/rides/{id}/begin
+     *
+     * Description:
+     *   Driver begins a ride that has been ACCEPTED but not yet started.
+     *   On success, transitions the ride to ENROUTE status.
+     *
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
+     *
+     * Path Params:
+     *   - {id}: integer ride id
+     *
+     * Body: none
+     *
+     * 200 Response JSON:
+     *   Ride  // updated ride now in ENROUTE status
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Ride does not belong to this driver" }
+     * 400: { "error": "Bad Request", "detail": "Ride not found" }
+     * 409: { "error": "Conflict", "detail": "Invalid ride state or version mismatch" }
+     * 500: { "error": "Internal Server Error", "detail": "Begin ride failed" }
+     */
+
+
+    private void handleBegin(HttpServletRequest req, HttpServletResponse resp) throws IOException{
+        try {
+            Driver driver = getCurrentDriverOrFail(resp);
+            int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+
+            Ride updated = driverService.beginRide(driver.getId(), rideId);
+
+            writeJson(resp, 200, updated);
+        } catch (UnauthorizedException e) {
+            unauthorized(resp, e.getMessage());
+        } catch (ForbiddenException | UserNotFoundException e) {
+            forbidden(resp, e.getMessage());
+        } catch (RideNotFoundException e) {
+            badRequest(resp, e.getMessage());
+        } catch (InvalidRideStateException e) {
+            conflict(resp, e.getMessage());
+        } catch (InternalServiceException e) {
+            serverError(resp, "Begin ride failed");
+        }
+    }
+
+    /**
+     * POST /driver/rides/{id}/complete
+     *
+     * Description:
+     *   Driver completes a ride that is currently ENROUTE.
+     *   On success, transitions the ride to COMPLETED status and processes payment
+     *   (deducts from rider's wallet, credits driver's wallet, creates payment record).
+     *
+     * Authentication:
+     *   Requires a valid JWT access token in the Authorization header.
+     *   The authenticated user must have role = DRIVER.
+     *
+     * Path Params:
+     *   - {id}: integer ride id
+     *
+     * Body: none
+     *
+     * 200 Response JSON:
+     *   Ride  // updated ride now in COMPLETED status
+     *
+     * 401: { "error": "Unauthorized", "detail": "Missing/invalid access token" }
+     * 403: { "error": "Forbidden", "detail": "Requires DRIVER role" }
+     * 400: { "error": "Bad Request", "detail": "Ride not found" }
+     * 409: { "error": "Conflict", "detail": "Invalid ride state or driver mismatch" }
+     * 500: { "error": "Complete ride failed" }
+     */
+    private void handleComplete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            Driver driver = getCurrentDriverOrFail(resp);
+            int rideId = Integer.parseInt(req.getPathInfo().split("/")[1]);
+
+            var completed = driverService.completeRide(rideId, driver.getId());
+            writeJson(resp, 200, completed);
+        } catch (UnauthorizedException e) {
+            unauthorized(resp, e.getMessage());
+        } catch (ForbiddenException | UserNotFoundException e) {
+            forbidden(resp, e.getMessage());
+        } catch (RideNotFoundException e) {
+            badRequest(resp, e.getMessage());
+        } catch (InvalidRideStateException e) {
+            conflict(resp, e.getMessage());
+        } catch (InternalServiceException e) {
+            serverError(resp, "Complete ride failed");
+        }
+    }
+
     private Driver getCurrentDriverOrFail(HttpServletResponse resp) throws ForbiddenException, UnauthorizedException, InternalServiceException, UserNotFoundException {
         String email = currentEmail();
         if (StringUtil.isBlank(email)) {
@@ -187,4 +360,6 @@ public class DriverRideResource extends BaseResource {
 
         return userService.findDriverByEmail(email);
     }
+
+
 }

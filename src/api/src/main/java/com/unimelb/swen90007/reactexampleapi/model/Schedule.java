@@ -3,6 +3,7 @@ package com.unimelb.swen90007.reactexampleapi.model;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidScheduleException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidTimeRangeException;
 
@@ -23,15 +24,19 @@ public class Schedule {
     // [day][hour][minute] -> available?
     private final Map<Integer, Map<Integer, Map<Integer, Boolean>>> timeslots;
 
+    private int version;
+
     // Reuse these to avoid reallocations
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    public Schedule(int driverId, String timeslotsJsonString) throws InvalidScheduleException {
+    public Schedule(int driverId, String timeslotsJsonString, int version) throws InvalidScheduleException {
         this.driverId = driverId;
         this.timeslots = timeslotsFromJsonString(timeslotsJsonString);
         isValidTimeslots(this.timeslots);
+        this.version = version;
     }
 
     public int getDriverId() { return driverId; }
+    public int getVersion() { return version; }
 
     /** Serialize the whole grid for DB/transport. */
     public String getTimeslotsAsString() {
@@ -42,20 +47,13 @@ public class Schedule {
         }
     }
 
-    // Helper method to set a range of timeslots to a given value
-    /** Mark a single 30-min slot on/off. */
-    public void setTimeslot(int day, int hour, int minute, boolean value) throws InvalidTimeRangeException {
-        isValidTimeRange(day, hour, minute, hour, minute);
-        timeslots.get(day).get(hour).put(minute, value);
-    }
-
     /** Read a single slot. */
     public boolean isAvailable(Instant when) {
         if (isEmpty()) { // not efficient, but it's okay for now
             return true;
         }
 
-        ZonedDateTime z = when.atZone(ZoneId.systemDefault());
+        ZonedDateTime z = when.atZone(ZoneId.of("Australia/Melbourne"));
         int day = z.getDayOfWeek().getValue();
         int hour = z.getHour();
         int minute = z.getMinute() < 30 ? 0 : 30;
@@ -80,12 +78,20 @@ public class Schedule {
     public void addTimeslots(int day, int startHour, int startMin, int endHour, int endMin)
             throws InvalidTimeRangeException {
         setTimeslots(day, startHour, startMin, endHour, endMin, true);
+
+        UnitOfWork.registerDirty(this);
     }
 
-    /** Remove a contiguous range within one day (inclusive). */
-    public void removeTimeslots(int day, int startHour, int startMin, int endHour, int endMin)
-            throws InvalidTimeRangeException {
-        setTimeslots(day, startHour, startMin, endHour, endMin, false);
+    public void clear() {
+        for (Map<Integer, Map<Integer, Boolean>> dayMap : timeslots.values()) {
+            for (Map<Integer, Boolean> hourMap : dayMap.values()) {
+                for (Integer minute : hourMap.keySet()) {
+                    hourMap.put(minute, false);
+                }
+            }
+        }
+
+        UnitOfWork.registerDirty(this);
     }
 
     private void setTimeslots(int day, int startHour, int startMin, int endHour, int endMin, boolean value)
@@ -114,12 +120,14 @@ public class Schedule {
                     for (int minute : MINUTES) hourMap.put(minute, false);
                 }
             }
-            return new Schedule(driverId, timeslotsToJsonString(t));
+            Schedule schedule = new Schedule(driverId, timeslotsToJsonString(t), 1);
+            
+            UnitOfWork.registerNew(schedule);
+            return schedule;
         } catch (InvalidScheduleException | JsonProcessingException e) {
             throw new RuntimeException("Failed to create default schedule", e);
         }
     }
-
     // -------- JSON helpers --------
 
     private static String timeslotsToJsonString(Map<Integer, Map<Integer, Map<Integer, Boolean>>> t)

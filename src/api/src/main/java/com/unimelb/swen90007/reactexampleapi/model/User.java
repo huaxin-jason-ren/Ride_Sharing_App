@@ -2,6 +2,7 @@ package com.unimelb.swen90007.reactexampleapi.model;
 
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
+import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserRoleException;
 import com.unimelb.swen90007.reactexampleapi.util.EmailUtil;
@@ -12,13 +13,16 @@ public abstract class User {
         RIDER, DRIVER
     }
 
-    private final int id;
+    private int id;
     private final String name;
     private final String email;
     private final String passwordHash;
     private final Role role;
+    private int version;
 
-    protected User(int id, String name, String email, String passwordHash, Role role) throws InvalidUserException {
+    protected Wallet wallet;
+
+    protected User(int id, String name, String email, String passwordHash, Role role, int version) throws InvalidUserException {
         if (StringUtil.isBlank(name)) throw new InvalidUserException("name is required");
         if (StringUtil.isBlank(email)) throw new InvalidUserException("email is required");
         if (StringUtil.isBlank(passwordHash)) throw new InvalidUserException("password is required");
@@ -32,13 +36,28 @@ public abstract class User {
         this.email = EmailUtil.canonicalize(email);
         this.passwordHash = passwordHash;
         this.role = role;
+        this.version = version;
+        
+        this.wallet = null;
     }
+
+    public void setId(int id) { this.id = id; }
+
 
     public int getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }
     public Role getRole() { return role; }
     public String getPasswordHash() { return passwordHash; }
+    public int getVersion() { return version; }
+
+    public Wallet getWallet() { 
+        return wallet;
+    }
+
+    public void setWallet(Wallet wallet) {
+        this.wallet = wallet;
+    }
 
     public static User create(String name, String email, String rawPassword, Role role) throws InvalidUserException {
        if (rawPassword == null) throw new InvalidUserException("password is required");
@@ -46,13 +65,16 @@ public abstract class User {
 
         String passwordHash = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
 
-        return User.of(0, name, email, passwordHash, role);
+        User user = User.of(0, name, email, passwordHash, role, 1);
+        
+        UnitOfWork.registerNew(user);
+        return user;
     }
 
-    public static User of(int id, String name, String email, String passwordHash, Role role) throws InvalidUserException {
+    public static User of(int id, String name, String email, String passwordHash, Role role, int version) throws InvalidUserException {
         return (role == Role.RIDER)
-                ? new Rider(id, name, email, passwordHash)
-                : new Driver(id, name, email, passwordHash);
+                ? new Rider(id, name, email, passwordHash, version)
+                : new Driver(id, name, email, passwordHash, version);
     }
 
     public static Role roleFromString(String roleStr) throws InvalidUserRoleException {

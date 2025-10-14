@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
  * - Provides a simple borrow/release mechanism using a BlockingDeque.
  */
 public class ConnectionProvider {
+    private static ConnectionProvider instance;
 
     private static final int MAX_CONNECTIONS = 10;
     private static final Duration ACQUIRE_CONNECTION_TIMEOUT = Duration.ofMillis(100);
@@ -32,6 +33,13 @@ public class ConnectionProvider {
         this.username = username;
         this.password = password;
         this.connectionPool = new LinkedBlockingDeque<>();
+    }
+
+    public static ConnectionProvider getInstance() {
+        if (instance == null) {
+            instance = loadFromEnv();
+        }
+        return instance;
     }
 
     public static ConnectionProvider loadFromEnv() {
@@ -56,7 +64,26 @@ public class ConnectionProvider {
     }
 
     /** Borrow a connection from the pool (waits briefly if none are available). */
-    Connection nextConnection() {
+    public Connection nextConnection() {
+        // TODO: REMOVE THIS
+        // Debug printing to trace who is not returning the connection
+        
+        // Append previous stack frames (caller and caller of caller) for tracing
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        // Index 0: Thread.getStackTrace, 1: this method, 2: caller, 3: caller of caller
+        StackTraceElement caller = st.length > 2 ? st[2] : st[st.length - 1];
+        StackTraceElement callerOfCaller = st.length > 3 ? st[3] : null;
+        
+        StringBuilder sb = new StringBuilder("Borrowing connection <- ");
+        sb.append(caller.getClassName()).append(".").append(caller.getMethodName())
+          .append("(").append(caller.getFileName()).append(":").append(caller.getLineNumber()).append(")");
+        
+        if (callerOfCaller != null) {
+            sb.append(" <- ").append(callerOfCaller.getClassName()).append(".").append(callerOfCaller.getMethodName())
+              .append("(").append(callerOfCaller.getFileName()).append(":").append(callerOfCaller.getLineNumber()).append(")");
+        }
+        System.out.println(sb.toString());
+
         try {
             Connection c = connectionPool.poll(
                     ACQUIRE_CONNECTION_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
@@ -81,7 +108,9 @@ public class ConnectionProvider {
     }
 
     /** Return a connection to the pool. */
-    void releaseConnection(Connection connection) {
+    public void releaseConnection(Connection connection) {
+        System.out.println("Releasing connection");
+
         if (connection == null) return;
 
         try {

@@ -1,8 +1,18 @@
 package com.unimelb.swen90007.reactexampleapi.service;
 
-import com.unimelb.swen90007.reactexampleapi.dao.ScheduleDao;
+import java.sql.Connection;
+
+import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
+import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
+import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
+import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
+import com.unimelb.swen90007.reactexampleapi.model.Driver;
 import com.unimelb.swen90007.reactexampleapi.model.Schedule;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidTimeRangeException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
+import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
 
 
 /**
@@ -24,33 +34,83 @@ import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidTimeRangeExc
  */
 
 public class ScheduleService {
-    private final ScheduleDao dao;
+    public Schedule findByDriverId(int driverId) throws InternalServiceException, UserNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
 
-    public ScheduleService(ScheduleDao dao) { this.dao = dao; }
+            Driver driver = findDriverById(conn, driverId);
+            
+            // Schedule is now eagerly loaded in the DAO
+            Schedule schedule = driver.getSchedule();
 
-    public Schedule findByDriverId(int driverId) {
-        return dao.findByDriverId(driverId).orElseGet(() -> Schedule.createBlank(driverId));
+            UnitOfWork.commit();
+            return schedule;
+        }
+        catch (DuplicateException | VersionMismatchedException | DaoException e) {
+            throw new InternalServiceException("ScheduleService.findByDriverId ScheduleDao.findByDriverId failed", e);
+        }
+        finally {
+            UnitOfWork.end();
+        }
     }
 
     public Schedule addTimeslots(int driverId, int day, int sh, int sm, int eh, int em)
-            throws InvalidTimeRangeException {
-        var s = dao.findByDriverId(driverId)
-                .orElseGet(() -> Schedule.createBlank(driverId));
-        s.addTimeslots(day, sh, sm, eh, em);
-        return dao.updateSchedule(s);
+            throws InvalidTimeRangeException, InternalServiceException, VersionMismatchedException, UserNotFoundException {
+
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            Driver driver = findDriverById(conn, driverId);
+            
+            // Schedule is now eagerly loaded in the DAO
+            Schedule schedule = driver.getSchedule();
+            
+            schedule.addTimeslots(day, sh, sm, eh, em);
+
+            UnitOfWork.commit();
+            return schedule;
+        }
+        catch (DuplicateException | DaoException e) {
+            throw new InternalServiceException("ScheduleService.addTimeslots ScheduleDao.addTimeslots failed", e);
+        } 
+        finally {
+            UnitOfWork.end();
+        }
     }
 
-    public Schedule removeTimeslots(int driverId, int day, int sh, int sm, int eh, int em)
-            throws InvalidTimeRangeException {
-        var s = dao.findByDriverId(driverId)
-                .orElseGet(() -> Schedule.createBlank(driverId));
-        s.removeTimeslots(day, sh, sm, eh, em);
-        return dao.updateSchedule(s);
+    public Schedule clear(int driverId) throws InternalServiceException, VersionMismatchedException, UserNotFoundException {
+        try {
+            UnitOfWork.start();
+            Connection conn = UnitOfWork.getConnection();
+
+            Driver driver = findDriverById(conn, driverId);
+            
+            // Schedule is now eagerly loaded in the DAO
+            Schedule schedule = driver.getSchedule();
+            
+            schedule.clear();
+
+            UnitOfWork.commit();
+            return schedule;
+        }
+        catch (DuplicateException | DaoException e) {
+            throw new InternalServiceException("ScheduleService.addTimeslots ScheduleDao.addTimeslots failed", e);
+        } 
+        finally {
+            UnitOfWork.end();
+        }
     }
 
-    public Schedule clear(int driverId) {
-        var blank = Schedule.createBlank(driverId);
-        return dao.updateSchedule(blank);
+    private Driver findDriverById(Connection conn, int driverId) throws UserNotFoundException, DaoException {
+        // Load driver with wallet and schedule using flexible eager loading
+        var user = UserDao.getInstance().findById(conn, driverId, 
+            EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
+        if (user.isEmpty() || !user.get().isDriver()) {
+            throw new UserNotFoundException("User not found");
+        }
+        return (Driver) user.get();
     }
 }
 
