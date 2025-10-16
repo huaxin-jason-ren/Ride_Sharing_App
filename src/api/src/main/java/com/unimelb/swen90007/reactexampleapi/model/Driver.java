@@ -1,5 +1,6 @@
 package com.unimelb.swen90007.reactexampleapi.model;
 
+import java.util.List;
 import java.util.Optional;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;

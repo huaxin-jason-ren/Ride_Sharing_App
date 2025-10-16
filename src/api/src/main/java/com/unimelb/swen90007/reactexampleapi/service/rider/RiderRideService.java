@@ -33,7 +33,7 @@ public class RiderRideService {
             Connection conn = UnitOfWork.getConnection();
 
             // Load the rider
-            Rider rider = findRiderById(conn, riderId);
+            Rider rider = findRiderById(conn, riderId, EagerLoadOption.WALLET);
 
             // Request the ride
             Ride ride = rider.requestRide(conn, quote);
@@ -63,7 +63,6 @@ public class RiderRideService {
             }
             var ride = rider.getCurrentRide();
 
-
             UnitOfWork.commit();
             return ride; 
         } catch (DuplicateException | VersionMismatchedException | DaoException e) {
@@ -73,25 +72,19 @@ public class RiderRideService {
         }
     }
 
-    private Rider findRiderById(Connection conn, int riderId) throws UserNotFoundException, DaoException {
-        var user = UserDao.getInstance().findById(conn, riderId, EagerLoadOption.WALLET);
-        if (user.isEmpty() || !user.get().isRider()) {
-            throw new UserNotFoundException("User not found");
-        }
-        return (Rider) user.get();
-    }
-
     public Ride cancelRide(int riderId, int rideId)
             throws InternalServiceException, UserNotFoundException, ForbiddenException, InvalidRideStateException, RideNotFoundException {
         try {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
+
             Rider rider = findRiderById(conn, riderId);
+
             var rideOpt = RideDao.getInstance().findById(conn, rideId);
             Ride ride = rideOpt.get();
             ride.cancel(rider);
-            UnitOfWork.commit();
 
+            UnitOfWork.commit();
             return ride;
         } catch (VersionMismatchedException e) {
             throw new InvalidRideStateException("Ride version mismatch", e);
@@ -126,5 +119,11 @@ public class RiderRideService {
         }
     }
 
-
+    private Rider findRiderById(Connection conn, int riderId, EagerLoadOption... options) throws UserNotFoundException, DaoException {
+        var user = UserDao.getInstance().findById(conn, riderId);
+        if (user.isEmpty() || !user.get().isRider()) {
+            throw new UserNotFoundException("User not found");
+        }
+        return (Rider) user.get();
+    }
 }

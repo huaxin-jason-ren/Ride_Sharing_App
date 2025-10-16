@@ -106,7 +106,7 @@ public class ScheduleService {
     private Driver findDriverById(Connection conn, int driverId) throws UserNotFoundException, DaoException {
         // Load driver with wallet and schedule using flexible eager loading
         var user = UserDao.getInstance().findById(conn, driverId, 
-            EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
+            EagerLoadOption.SCHEDULE);
         if (user.isEmpty() || !user.get().isDriver()) {
             throw new UserNotFoundException("User not found");
         }

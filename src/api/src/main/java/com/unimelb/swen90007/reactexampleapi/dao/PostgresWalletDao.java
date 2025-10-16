@@ -6,8 +6,6 @@ import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedExce
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 public class PostgresWalletDao extends Dao implements WalletDao {

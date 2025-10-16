@@ -62,7 +62,7 @@ public class WalletService {
             Connection conn = UnitOfWork.getConnection();
             
             // Verify user exists and is a rider
-            var userOpt = UserDao.getInstance().findById(conn, userId, EagerLoadOption.WALLET);
+            var userOpt = UserDao.getInstance().findById(conn, userId);
             if (userOpt.isEmpty()) {
                 throw new UserNotFoundException("User not found");
             }
