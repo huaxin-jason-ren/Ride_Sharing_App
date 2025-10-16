@@ -11,6 +11,11 @@ public interface WalletDao extends DaoInterface<Wallet> {
     }
 
     Optional<Wallet> findByUserId(Connection conn, int userId) throws DaoException;
+
+    // Locking reads for pessimistic concurrency control
+    Optional<Wallet> findByUserIdForUpdate(Connection conn, int userId) throws DaoException;
+
+    
 }
 
 

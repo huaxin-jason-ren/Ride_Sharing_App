@@ -11,6 +11,7 @@ import com.unimelb.swen90007.reactexampleapi.model.PaymentRecord;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.model.Rider;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
+import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailableException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
@@ -111,7 +112,7 @@ public class DriverRideService {
             // Complete the ride (transition from ENROUTE to COMPLETED)
             ride.complete(driver);
             
-            // Get rider and driver objects
+            // Load rider and driver with eager wallet
             Rider rider = (Rider) UserDao.getInstance()
                     .findById(conn, ride.getRider().getId(), EagerLoadOption.WALLET)
                     .orElseThrow(() -> new UserNotFoundException("Rider not found"));
@@ -120,8 +121,13 @@ public class DriverRideService {
                     .findById(conn, driver.getId(), EagerLoadOption.WALLET)
                     .orElseThrow(() -> new UserNotFoundException("Driver not found"));
 
-            Wallet riderWallet  = rider.getWallet();
-            Wallet driverWallet = driverFull.getWallet();
+            // Lock rider wallet
+            Wallet riderWallet = WalletDao.getInstance()
+                    .findByUserIdForUpdate(conn, rider.getId())
+                    .orElseThrow(() -> new InternalServiceException("Rider wallet not found"));
+            Wallet driverWallet = WalletDao.getInstance()
+                    .findByUserId(conn, driverFull.getId())
+                    .orElseThrow(() -> new InternalServiceException("Driver wallet not found"));
             
             // Process payment
             int ridePrice = ride.getPriceCents();

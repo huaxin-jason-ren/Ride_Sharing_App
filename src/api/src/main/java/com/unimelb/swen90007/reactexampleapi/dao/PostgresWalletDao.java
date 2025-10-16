@@ -6,6 +6,8 @@ import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedExce
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class PostgresWalletDao extends Dao implements WalletDao {
@@ -36,6 +38,51 @@ public class PostgresWalletDao extends Dao implements WalletDao {
             }
         } catch (SQLException e) {
             throw new DaoException("WalletDao.findByUserId failed", e);
+        }
+    }
+
+    public Optional<Wallet> findByUserIdForUpdate(Connection conn, int userId) throws DaoException {
+        final String sql = "SELECT %s FROM %s.wallets WHERE user_id = ? FOR UPDATE"
+        .formatted(fields, schema);
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return Optional.of(
+                    new Wallet(
+                        rs.getInt("user_id"),
+                        rs.getInt("balance_cents"),
+                        rs.getInt("version")
+                    )
+                    );
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DaoException("WalletDao.findByUserIdForUpdate failed", e);
+        }
+    }
+
+    public List<Wallet> findByUserIdsForUpdate(Connection conn, List<Integer> userIds) throws DaoException {
+        if (userIds == null || userIds.isEmpty()) return java.util.List.of();
+
+        final String sql = "SELECT %s FROM %s.wallets WHERE user_id = ANY (?) ORDER BY user_id FOR UPDATE"
+            .formatted(fields, schema);
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            Array arr = conn.createArrayOf("integer", userIds.toArray());
+            ps.setArray(1, arr);
+            List<Wallet> result = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Wallet(
+                        rs.getInt("user_id"),
+                        rs.getInt("balance_cents"),
+                        rs.getInt("version")
+                    ));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DaoException("WalletDao.findByUserIdsForUpdate failed", e);
         }
     }
 
