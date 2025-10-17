@@ -61,8 +61,7 @@ public class UserService {
 
             String canonical = EmailUtil.canonicalize(email);
             // Load user with wallet and schedule for drivers
-            var user = UserDao.getInstance().findByEmail(conn, canonical, 
-                EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
+            var user = UserDao.getInstance().findByEmail(conn, canonical);
 
             UnitOfWork.commit();
 

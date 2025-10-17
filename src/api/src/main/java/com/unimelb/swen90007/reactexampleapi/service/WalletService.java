@@ -7,10 +7,10 @@ import com.unimelb.swen90007.reactexampleapi.dao.UserDao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
-import com.unimelb.swen90007.reactexampleapi.model.Rider;
 import com.unimelb.swen90007.reactexampleapi.model.User;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
+import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
 import com.unimelb.swen90007.reactexampleapi.service.exception.UserNotFoundException;
 import com.unimelb.swen90007.reactexampleapi.dao.EagerLoadOption;
 
@@ -62,18 +62,21 @@ public class WalletService {
             Connection conn = UnitOfWork.getConnection();
             
             // Verify user exists and is a rider
-            var userOpt = UserDao.getInstance().findById(conn, userId, EagerLoadOption.WALLET);
+            var userOpt = UserDao.getInstance().findById(conn, userId);
             if (userOpt.isEmpty()) {
                 throw new UserNotFoundException("User not found");
             }
-            
+
             User user = userOpt.get();
             if (!user.isRider()) {
                 throw new InternalServiceException("Only riders can credit their wallet");
             }
-            
-            Rider rider = (Rider) user;
-            Wallet wallet = rider.getWallet();
+
+            // Lock wallet row to avoid optimistic version conflicts under contention
+            Wallet wallet = WalletDao.getInstance()
+                    .findByUserIdForUpdate(conn, userId)
+                    .orElseThrow(() -> new InternalServiceException("Wallet not found"));
+
             wallet.credit(amountCents);
             
             UnitOfWork.commit();

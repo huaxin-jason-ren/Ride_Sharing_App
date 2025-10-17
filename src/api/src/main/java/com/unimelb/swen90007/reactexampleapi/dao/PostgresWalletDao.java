@@ -39,6 +39,27 @@ public class PostgresWalletDao extends Dao implements WalletDao {
         }
     }
 
+    public Optional<Wallet> findByUserIdForUpdate(Connection conn, int userId) throws DaoException {
+        final String sql = "SELECT %s FROM %s.wallets WHERE user_id = ? FOR UPDATE"
+        .formatted(fields, schema);
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return Optional.of(
+                    new Wallet(
+                        rs.getInt("user_id"),
+                        rs.getInt("balance_cents"),
+                        rs.getInt("version")
+                    )
+                    );
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DaoException("WalletDao.findByUserIdForUpdate failed", e);
+        }
+    }
+
     @Override
     public void insert(Connection conn, Wallet wallet) throws DaoException, DuplicateException {
         final String sql = "INSERT INTO %s.wallets (%s) VALUES(?, ?, ?)".formatted(schema, fields);

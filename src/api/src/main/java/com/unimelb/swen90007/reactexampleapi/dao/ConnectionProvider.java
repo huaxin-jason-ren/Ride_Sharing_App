@@ -21,7 +21,7 @@ public class ConnectionProvider {
     private static ConnectionProvider instance;
 
     private static final int MAX_CONNECTIONS = 10;
-    private static final Duration ACQUIRE_CONNECTION_TIMEOUT = Duration.ofMillis(100);
+    private static final Duration ACQUIRE_CONNECTION_TIMEOUT = Duration.ofMillis(1000);
     private static final int VALIDATE_TIMEOUT_SECONDS = 2; // using in Connection#isValid()
     private final String url;
     private final String username;

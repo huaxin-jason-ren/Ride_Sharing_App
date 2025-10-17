@@ -11,6 +11,7 @@ import com.unimelb.swen90007.reactexampleapi.model.PaymentRecord;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.model.Rider;
 import com.unimelb.swen90007.reactexampleapi.model.Wallet;
+import com.unimelb.swen90007.reactexampleapi.dao.WalletDao;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.DriverNotAvailableException;
 import com.unimelb.swen90007.reactexampleapi.service.exception.InternalServiceException;
@@ -29,10 +30,8 @@ public class DriverRideService {
             Connection conn = UnitOfWork.getConnection();
 
             List<Ride> rides = RideDao.getInstance().findAvailable(conn);
-            Driver driver = findDriverById(conn, driverId);
+            Driver driver = findDriverById(conn, driverId, EagerLoadOption.SCHEDULE);
             
-            // Schedule is now eagerly loaded in the DAO
-
             java.util.ArrayList<Ride> visibleRides = new java.util.ArrayList<>();
             for (Ride r : rides) {
                 if (driver.canSeeRide(r)) {
@@ -54,12 +53,12 @@ public class DriverRideService {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
 
-            // Load ride and driver
-            Ride ride = findById(conn, rideId);
-            Driver driver = findDriverById(conn, driverId);
-            
-            // Schedule is now eagerly loaded in the DAO
+            // Load ride
+            Ride ride = findRideById(conn, rideId);
 
+            // Load driver with schedule (the driver loaded with Ride does not have the schedule)
+            Driver driver = findDriverById(conn, driverId, EagerLoadOption.SCHEDULE);
+            
             // Accept the ride
             driver.acceptRide(ride);
 
@@ -104,24 +103,21 @@ public class DriverRideService {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
 
-            // Load ride and driver
-            Ride ride = findById(conn, rideId);
-            Driver driver = findDriverById(conn, driverId);
+            // Load ride
+            Ride ride = findRideById(conn, rideId);
+            Rider rider = ride.getRider();
+            Driver driver = ride.getDriver();
             
             // Complete the ride (transition from ENROUTE to COMPLETED)
             ride.complete(driver);
-            
-            // Get rider and driver objects
-            Rider rider = (Rider) UserDao.getInstance()
-                    .findById(conn, ride.getRider().getId(), EagerLoadOption.WALLET)
-                    .orElseThrow(() -> new UserNotFoundException("Rider not found"));
 
-            Driver driverFull = (Driver) UserDao.getInstance()
-                    .findById(conn, driver.getId(), EagerLoadOption.WALLET)
-                    .orElseThrow(() -> new UserNotFoundException("Driver not found"));
-
-            Wallet riderWallet  = rider.getWallet();
-            Wallet driverWallet = driverFull.getWallet();
+            // Lock rider wallet
+            Wallet riderWallet = WalletDao.getInstance()
+                    .findByUserIdForUpdate(conn, rider.getId())
+                    .orElseThrow(() -> new InternalServiceException("Rider wallet not found"));
+            Wallet driverWallet = WalletDao.getInstance()
+                    .findByUserId(conn, driver.getId())
+                    .orElseThrow(() -> new InternalServiceException("Driver wallet not found"));
             
             // Process payment
             int ridePrice = ride.getPriceCents();
@@ -142,29 +138,6 @@ public class DriverRideService {
         }
     }
 
-    private Ride findById(Connection conn, int rideId) throws InternalServiceException, RideNotFoundException {
-        try { 
-            Optional<Ride> ride = RideDao.getInstance().findById(conn, rideId);
-            if (ride.isEmpty()) {
-                throw new RideNotFoundException("Ride not found: " + rideId);
-            }
-            return ride.get();
-        }
-        catch (DaoException e) { 
-            throw new InternalServiceException("DriverRideService.getById RideDao.findById failed", e); 
-        }
-    }
-
-    private Driver findDriverById(Connection conn, int driverId) throws UserNotFoundException, DaoException {
-        // Load driver with wallet and schedule using flexible eager loading (current ride loaded via RideDao when needed)
-        var user = UserDao.getInstance().findById(conn, driverId,
-            EagerLoadOption.WALLET, EagerLoadOption.SCHEDULE);
-        if (user.isEmpty() || !user.get().isDriver()) {
-            throw new UserNotFoundException("User not found");
-        }
-        return (Driver) user.get();
-    }
-
     public Ride beginRide(int driverId, int rideId)
             throws InternalServiceException, UserNotFoundException,
             InvalidRideStateException, RideNotFoundException, ForbiddenException {
@@ -172,8 +145,8 @@ public class DriverRideService {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
 
-            Driver driver = findDriverById(conn, driverId);
-            Ride ride = findById(conn, rideId);
+            Ride ride = findRideById(conn, rideId);
+            Driver driver = ride.getDriver();
 
             ride.enroute(driver);
 
@@ -210,5 +183,25 @@ public class DriverRideService {
         }
     }
 
+    private Ride findRideById(Connection conn, int rideId) throws InternalServiceException, RideNotFoundException {
+        try { 
+            Optional<Ride> ride = RideDao.getInstance().findById(conn, rideId);
+            if (ride.isEmpty()) {
+                throw new RideNotFoundException("Ride not found: " + rideId);
+            }
+            return ride.get();
+        }
+        catch (DaoException e) { 
+            throw new InternalServiceException("DriverRideService.getById RideDao.findById failed", e); 
+        }
+    }
 
+    private Driver findDriverById(Connection conn, int driverId, EagerLoadOption... options) throws UserNotFoundException, DaoException {
+        // Load driver with wallet and schedule using flexible eager loading (current ride loaded via RideDao when needed)
+        var user = UserDao.getInstance().findById(conn, driverId, options);
+        if (user.isEmpty() || !user.get().isDriver()) {
+            throw new UserNotFoundException("User not found");
+        }
+        return (Driver) user.get();
+    }
 }

@@ -15,6 +15,7 @@ public class UnitOfWork {
     private Connection conn;
     private List<Object> newObjects;
     private List<Object> updatedObjects;
+    boolean committed = false;
 
     public UnitOfWork() {
         this.newObjects = new ArrayList<>();
@@ -36,6 +37,7 @@ public class UnitOfWork {
         uow.conn = ConnectionProvider.getInstance().nextConnection();
         try {
             uow.conn.setAutoCommit(false);
+            uow.committed = false;
         } catch (SQLException e) {
            throw new DaoException("UnitOfWork.start failed", e);
         }
@@ -43,7 +45,15 @@ public class UnitOfWork {
 
     public static void end() {
         UnitOfWork uow = get();
-        if (uow != null) {
+        if (uow != null && uow.conn != null) {
+            if (!uow.committed) {
+                try {
+                    uow.conn.rollback();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                    System.out.println("Rollback failed");
+                }
+            }
             ConnectionProvider.getInstance().releaseConnection(uow.conn);
         }
 
@@ -81,6 +91,7 @@ public class UnitOfWork {
             }
 
             conn.commit();
+            uow.committed = true;
 
             uow.newObjects.clear();
             uow.updatedObjects.clear();
