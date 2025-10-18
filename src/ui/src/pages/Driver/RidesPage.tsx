@@ -216,7 +216,7 @@ export default function RidesPage() {
                                 marginBottom: '12px',
                                 border: '1px solid #b3d9ff'
                             }}>
-                                <strong>🚗 Ride in Progress</strong>
+                                <strong>Ride in Progress</strong>
                                 <p style={{ margin: '8px 0 0 0', color: '#333' }}>
                                     You are currently enroute with the rider.
                                 </p>
