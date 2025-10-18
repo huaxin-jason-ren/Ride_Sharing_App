@@ -63,8 +63,8 @@ par Rider cancels ride (Thread 1)
     RideModel -> RideModel : canTransitOrFail(CANCELLED)
     RideModel -> RideModel : status = CANCELLED
     RideModel -> UnitOfWork : registerDirty(ride)
-    UnitOfWork <-- RideModel
-    RideModel <-- RiderService
+    UnitOfWork --> RideModel
+    RideModel --> RiderService
     deactivate RideModel
     
     RiderService -> UnitOfWork : commit()
@@ -141,10 +141,12 @@ else Driver accepts ride (Thread 2 - CONCURRENT)
     RideModel -> RideModel : canTransitOrFail(ACCEPTED)
     RideModel -> RideModel : driver = this, status = ACCEPTED
     RideModel -> UnitOfWork : registerDirty(ride)
+    activate UnitOfWork
     RideModel <-- UnitOfWork
-    RideModel <-- DriverModel
+    deactivate UnitOfWork
+    RideModel --> DriverModel
     deactivate RideModel
-    DriverModel <-- DriverService
+    DriverModel --> DriverService
     deactivate DriverModel
     
     DriverService -> UnitOfWork : commit()

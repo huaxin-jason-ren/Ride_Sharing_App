@@ -59,14 +59,17 @@ par Rider tops up wallet (Thread 1)
     activate WalletModel
     WalletModel -> WalletModel : balanceCents += 5000 (now 15000)
     WalletModel -> UnitOfWork : registerDirty(wallet)
+    activate UnitOfWork
     WalletModel <-- UnitOfWork
-    WalletModel <-- WalletService
+    deactivate UnitOfWork
+    WalletModel --> WalletService
     deactivate WalletModel
     
     ' Thread 1 continues while Thread 2 waits
     note over WalletService : **THREAD 1 PROCESSING**\nThread 2 is blocked waiting for lock
     
     WalletService -> UnitOfWork : commit()
+    activate UnitOfWork
     UnitOfWork -> WalletDAO : update(wallet)
     activate WalletDAO
     WalletDAO -> DB : UPDATE wallets SET balance_cents=15000, version=version+1 WHERE user_id=? AND version=1
@@ -126,8 +129,10 @@ else Driver completes ride (Thread 2 - CONCURRENT)
     RideModel -> RideModel : canTransitOrFail(COMPLETED)
     RideModel -> RideModel : status = COMPLETED
     RideModel -> UnitOfWork : registerDirty(ride)
+    activate UnitOfWork
     RideModel <-- UnitOfWork
-    RideModel <-- DriverService
+    deactivate UnitOfWork
+    RideModel --> DriverService
     deactivate RideModel
     
     DriverService -> WalletDAO : findByUserIdForUpdate(riderId)
@@ -146,8 +151,10 @@ else Driver completes ride (Thread 2 - CONCURRENT)
     activate WalletModel
     WalletModel -> WalletModel : balanceCents -= 3000 (now 12000)
     WalletModel -> UnitOfWork : registerDirty(wallet)
+    activate UnitOfWork
     WalletModel <-- UnitOfWork
-    WalletModel <-- DriverService
+    deactivate UnitOfWork
+    WalletModel --> DriverService
     deactivate WalletModel
     
     ' Credit driver's wallet (no lock needed)
@@ -164,11 +171,14 @@ else Driver completes ride (Thread 2 - CONCURRENT)
     activate WalletModel
     WalletModel -> WalletModel : balanceCents += 3000
     WalletModel -> UnitOfWork : registerDirty(wallet)
+    activate UnitOfWork
     WalletModel <-- UnitOfWork
-    WalletModel <-- DriverService
+    deactivate UnitOfWork
+    WalletModel --> DriverService
     deactivate WalletModel
     
     DriverService -> UnitOfWork : commit()
+    activate UnitOfWork
     UnitOfWork -> WalletDAO : update(riderWallet)
     activate WalletDAO
     WalletDAO -> DB : UPDATE wallets SET balance_cents=12000, version=version+1 WHERE user_id=? AND version=2
