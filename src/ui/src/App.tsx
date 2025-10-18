@@ -55,7 +55,7 @@ export default function App() {
                     <DriverRideHistoryPage />
                 </ProtectedRoute>
             } />
-            <Route path="/wallet" element={
+            <Route path="/rider/wallet" element={
                 <ProtectedRoute requiredRole="RIDER">
                     <WalletPage />
                 </ProtectedRoute>
