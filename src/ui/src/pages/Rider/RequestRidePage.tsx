@@ -6,6 +6,7 @@ import { fetchWithRefresh } from '../../Auth';
 
 // TypeScript interfaces
 interface RideDetails {
+    id: number;
     status: string;
     scheduledAt: string;
     priceCents: number;
@@ -41,6 +42,7 @@ export default function RequestRidePage() {
     });
     const [quoteLoading, setQuoteLoading] = useState(false);
     const [acceptLoading, setAcceptLoading] = useState(false);
+    const [cancelLoading, setCancelLoading] = useState(false);
 
     const isValidPostcode = (value: string) => /^\d{4}$/.test(value);
 
@@ -171,6 +173,38 @@ export default function RequestRidePage() {
         setQuoteData(null);
     };
 
+    const handleCancelRide = async () => {
+        if (!currentRide) return;
+
+        if (!window.confirm('Are you sure you want to cancel this ride? This action cannot be undone.')) {
+            return;
+        }
+
+        try {
+            setError(null);
+            setCancelLoading(true);
+
+            const response = await fetchWithRefresh(`${API_BASE}/rider/rides/${currentRide.id}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+            });
+
+            if (!response.ok) {
+                const jsonResponse = await response.json();
+                throw new Error(`Failed to cancel ride: ${jsonResponse.error}`);
+            }
+
+            // Refresh to clear current ride
+            await fetchCurrentRide();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to cancel ride');
+        } finally {
+            setCancelLoading(false);
+        }
+    };
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({
@@ -202,9 +236,28 @@ export default function RequestRidePage() {
                 <div style={{ marginBottom: '10px' }}>
                     <strong>Pickup Postcode:</strong> {currentRide.pickupPostcode}
                 </div>
-                <div>
+                <div style={{ marginBottom: currentRide.status === 'REQUESTED' ? '20px' : '0' }}>
                     <strong>Destination Postcode:</strong> {currentRide.dropPostcode}
                 </div>
+
+                {currentRide.status === 'REQUESTED' && (
+                    <button
+                        onClick={handleCancelRide}
+                        disabled={cancelLoading}
+                        style={{
+                            backgroundColor: cancelLoading ? '#6c757d' : '#dc3545',
+                            color: 'white',
+                            padding: '10px 20px',
+                            border: 'none',
+                            borderRadius: '4px',
+                            fontSize: '16px',
+                            cursor: cancelLoading ? 'not-allowed' : 'pointer',
+                            opacity: cancelLoading ? 0.6 : 1
+                        }}
+                    >
+                        {cancelLoading ? 'Cancelling...' : 'Cancel Ride'}
+                    </button>
+                )}
             </div>
         );
     };

@@ -27,6 +27,7 @@ export default function RidesPage() {
     const [currentRide, setCurrentRide] = useState<CurrentRide | null>(null);
     const [availableRides, setAvailableRides] = useState<AvailableRide[]>([]);
     const [acceptingRideId, setAcceptingRideId] = useState<string | null>(null);
+    const [actionInProgress, setActionInProgress] = useState(false);
 
     useEffect(() => {
         fetchAvailableRides();
@@ -105,6 +106,66 @@ export default function RidesPage() {
         }
     };
 
+    const handleBeginRide = async () => {
+        if (!currentRide) return;
+
+        try {
+            setError(null);
+            setActionInProgress(true);
+
+            const resp = await fetchWithRefresh(`${API_BASE}/driver/rides/${currentRide.id}/begin`, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/x-www-form-urlencoded', 
+                }
+            });
+
+            if (!resp.ok) {
+                const jsonResponse = await resp.json();
+                throw new Error(`Failed to begin ride: ${jsonResponse.error}`);
+            }
+
+            // Refresh current ride
+            await fetchAvailableRides();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'An error occurred while beginning ride');
+        } finally {
+            setActionInProgress(false);
+        }
+    };
+
+    const handleCompleteRide = async () => {
+        if (!currentRide) return;
+
+        if (!window.confirm('Are you sure you want to mark this ride as completed?')) {
+            return;
+        }
+
+        try {
+            setError(null);
+            setActionInProgress(true);
+
+            const resp = await fetchWithRefresh(`${API_BASE}/driver/rides/${currentRide.id}/complete`, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/x-www-form-urlencoded', 
+                }
+            });
+
+            if (!resp.ok) {
+                const jsonResponse = await resp.json();
+                throw new Error(`Failed to complete ride: ${jsonResponse.error}`);
+            }
+
+            // Refresh to show no current ride
+            await fetchAvailableRides();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'An error occurred while completing ride');
+        } finally {
+            setActionInProgress(false);
+        }
+    };
+
     const renderCurrentRide = () => {
         const ride = currentRide;
         if (!ride) return null;
@@ -125,7 +186,59 @@ export default function RidesPage() {
                     <div style={{ marginBottom: '6px' }}><strong>Requested Time:</strong> {formatDateTime(ride.scheduledAt)}</div>
                     <div style={{ marginBottom: '6px' }}><strong>Fare:</strong> {formatCentsToDollars(ride.priceCents)}</div>
                     <div style={{ marginBottom: '6px' }}><strong>Pickup:</strong> {ride.pickupPostcode}</div>
-                    <div><strong>Dropoff:</strong> {ride.dropPostcode}</div>
+                    <div style={{ marginBottom: '12px' }}><strong>Dropoff:</strong> {ride.dropPostcode}</div>
+
+                    {ride.status === 'ACCEPTED' && (
+                        <button
+                            onClick={handleBeginRide}
+                            disabled={actionInProgress}
+                            style={{
+                                backgroundColor: actionInProgress ? '#6c757d' : '#007bff',
+                                color: 'white',
+                                padding: '10px 20px',
+                                border: 'none',
+                                borderRadius: '4px',
+                                fontSize: '16px',
+                                cursor: actionInProgress ? 'not-allowed' : 'pointer',
+                                opacity: actionInProgress ? 0.6 : 1
+                            }}
+                        >
+                            {actionInProgress ? 'Processing...' : 'Begin Ride'}
+                        </button>
+                    )}
+
+                    {ride.status === 'ENROUTE' && (
+                        <div>
+                            <div style={{
+                                backgroundColor: '#e7f3ff',
+                                padding: '12px',
+                                borderRadius: '4px',
+                                marginBottom: '12px',
+                                border: '1px solid #b3d9ff'
+                            }}>
+                                <strong>Ride in Progress</strong>
+                                <p style={{ margin: '8px 0 0 0', color: '#333' }}>
+                                    You are currently enroute with the rider.
+                                </p>
+                            </div>
+                            <button
+                                onClick={handleCompleteRide}
+                                disabled={actionInProgress}
+                                style={{
+                                    backgroundColor: actionInProgress ? '#6c757d' : '#28a745',
+                                    color: 'white',
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '16px',
+                                    cursor: actionInProgress ? 'not-allowed' : 'pointer',
+                                    opacity: actionInProgress ? 0.6 : 1
+                                }}
+                            >
+                                {actionInProgress ? 'Processing...' : 'Complete Ride'}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         );
