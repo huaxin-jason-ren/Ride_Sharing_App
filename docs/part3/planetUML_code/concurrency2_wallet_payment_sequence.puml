@@ -12,6 +12,7 @@ participant "DriverRideResource" as DriverAPI
 participant "WalletService" as WalletService
 participant "DriverRideService" as DriverService
 participant "Wallet" as WalletModel
+participant "Ride" as RideModel
 participant "UoW" as UnitOfWork
 participant "WalletDao" as WalletDAO
 participant "UserDao" as UserDAO
@@ -32,6 +33,8 @@ par Rider tops up wallet (Thread 1)
     activate DB
     UnitOfWork <-- DB
     deactivate DB
+    WalletService <-- UnitOfWork
+    deactivate UnitOfWork
     
     WalletService -> UserDAO : findById(conn, userId)
     activate UserDAO
@@ -101,6 +104,8 @@ else Driver completes ride (Thread 2 - CONCURRENT)
     activate DB
     UnitOfWork <-- DB
     deactivate DB
+    DriverService <-- UnitOfWork
+    deactivate UnitOfWork
     
     ' Load ride and participants
     DriverService -> DriverService : findRideById(123)

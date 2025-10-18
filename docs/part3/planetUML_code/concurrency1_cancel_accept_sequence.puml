@@ -32,6 +32,8 @@ par Rider cancels ride (Thread 1)
     activate DB
     UnitOfWork <-- DB
     deactivate DB
+    RiderService <-- UnitOfWork
+    deactivate UnitOfWork
     
     RiderService -> RiderService : findRiderById(conn, riderId)
     activate RiderService
@@ -61,11 +63,12 @@ par Rider cancels ride (Thread 1)
     RideModel -> RideModel : canTransitOrFail(CANCELLED)
     RideModel -> RideModel : status = CANCELLED
     RideModel -> UnitOfWork : registerDirty(ride)
-    RideModel <-- UnitOfWork
+    UnitOfWork <-- RideModel
     RideModel <-- RiderService
     deactivate RideModel
     
     RiderService -> UnitOfWork : commit()
+    activate UnitOfWork
     UnitOfWork -> RideDAO : update(ride)
     activate RideDAO
     RideDAO -> DB : UPDATE rides SET status='CANCELLED', version=version+1 WHERE ride_id=123 AND version=1
@@ -100,6 +103,8 @@ else Driver accepts ride (Thread 2 - CONCURRENT)
     activate DB
     UnitOfWork <-- DB
     deactivate DB
+    DriverService <-- UnitOfWork
+    deactivate UnitOfWork
     
     DriverService -> DriverService : findRideById(conn, 123)
     activate DriverService
@@ -143,6 +148,7 @@ else Driver accepts ride (Thread 2 - CONCURRENT)
     deactivate DriverModel
     
     DriverService -> UnitOfWork : commit()
+    activate UnitOfWork
     UnitOfWork -> RideDAO : update(ride)
     activate RideDAO
     RideDAO -> DB : UPDATE rides SET status='ACCEPTED', driver_user_id=?, version=version+1 WHERE ride_id=123 AND version=1
@@ -151,7 +157,7 @@ else Driver accepts ride (Thread 2 - CONCURRENT)
     RideDAO <-- DB : 0 rows updated (FAILURE - version mismatch!)
     deactivate DB
     RideDAO -> RideDAO : throw VersionMismatchedException
-    RideDAO <-- UnitOfWork : VersionMismatchedException
+    RideDAO --> UnitOfWork : VersionMismatchedException
     deactivate RideDAO
     
     UnitOfWork -> DB : ROLLBACK TRANSACTION
