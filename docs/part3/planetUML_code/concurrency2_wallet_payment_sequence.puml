@@ -201,6 +201,7 @@ else Driver completes ride (Thread 2 - CONCURRENT)
     
     UnitOfWork -> DB : COMMIT TRANSACTION
     activate DB
+    note over DB : **THREAD 2 COMMITS - LOCK RELEASED**\nPessimistic lock on rider wallet RELEASED
     UnitOfWork <-- DB
     deactivate DB
     DriverService <-- UnitOfWork

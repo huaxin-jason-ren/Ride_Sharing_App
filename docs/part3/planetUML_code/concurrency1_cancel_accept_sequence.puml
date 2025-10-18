@@ -63,7 +63,9 @@ par Rider cancels ride (Thread 1)
     RideModel -> RideModel : canTransitOrFail(CANCELLED)
     RideModel -> RideModel : status = CANCELLED
     RideModel -> UnitOfWork : registerDirty(ride)
+    activate UnitOfWork
     UnitOfWork --> RideModel
+    deactivate UnitOfWork
     RideModel --> RiderService
     deactivate RideModel
     
