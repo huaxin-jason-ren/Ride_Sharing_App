@@ -1,0 +1,86 @@
+@startuml
+'autonumber
+'Rider cancels ride - Unit of Work flow (no concurrent branch)
+
+autonumber
+
+actor "Rider" as Rider
+participant "RiderRideResource" as RiderAPI
+participant "RiderRideService" as RiderService
+participant "UnitOfWork" as UoW
+participant "RideDao" as RideDAO
+participant "UserDao" as UserDAO
+participant "Ride" as RideModel
+database "Database" as DB
+
+Rider -> RiderAPI : POST /rider/rides/123/cancel
+activate RiderAPI
+RiderAPI -> RiderService : cancelRide(riderId, 123)
+activate RiderService
+
+RiderService -> UoW : start()
+activate UoW
+UoW -> DB : BEGIN TRANSACTION
+activate DB
+UoW <-- DB
+deactivate DB
+RiderService <-- UoW
+deactivate UoW
+
+RiderService -> UserDAO : findById(conn, riderId)
+activate UserDAO
+UserDAO -> DB : SELECT * FROM users WHERE user_id = ?
+activate DB
+UserDAO <-- DB : User row
+deactivate DB
+RiderService <-- UserDAO : Rider object
+deactivate UserDAO
+
+RiderService -> RideDAO : findById(rideId=123)
+activate RideDAO
+RideDAO -> DB : SELECT * FROM rides WHERE ride_id = 123
+activate DB
+RideDAO <-- DB : Ride(version=1, status=REQUESTED)
+deactivate DB
+RiderService <-- RideDAO : Ride object
+deactivate RideDAO
+
+RiderService -> RideModel : cancel(rider)
+activate RideModel
+RideModel -> RideModel : canTransitOrFail(CANCELLED)
+RideModel -> RideModel : status = CANCELLED
+RideModel -> UoW : registerDirty(ride)
+activate UoW
+RideModel <-- UoW
+deactivate UoW
+RideModel --> RiderService
+deactivate RideModel
+
+RiderService -> UoW : commit()
+activate UoW
+UoW -> RideDAO : update(ride)
+activate RideDAO
+RideDAO -> DB : UPDATE rides\nSET status='CANCELLED', version=version+1\nWHERE ride_id=123 AND version=1
+activate DB
+note over DB
+Version check: 1=1 ✓
+1 row updated
+end note
+RideDAO <-- DB
+deactivate DB
+UoW <-- RideDAO
+deactivate RideDAO
+
+UoW -> DB : COMMIT TRANSACTION
+activate DB
+UoW <-- DB
+deactivate DB
+RiderService <-- UoW
+deactivate UoW
+
+RiderAPI <-- RiderService : Ride(status=CANCELLED, version=2)
+deactivate RiderService
+Rider <-- RiderAPI : 200 OK - Ride cancelled
+deactivate RiderAPI
+
+@enduml
