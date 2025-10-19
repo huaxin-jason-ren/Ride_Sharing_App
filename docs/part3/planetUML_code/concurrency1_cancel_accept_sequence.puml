@@ -1,0 +1,192 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+'Concurrency Issue 1: Concurrent Cancel and Accept
+'Shows how optimistic locking prevents a CANCELLED ride from being ACCEPTED
+
+autonumber
+
+actor "Rider" as Rider
+actor "Driver" as Driver
+participant "RiderRideResource" as RiderAPI
+participant "DriverRideResource" as DriverAPI
+participant "RiderRideService" as RiderService
+participant "DriverRideService" as DriverService
+participant "Ride" as RideModel
+participant "Driver" as DriverModel
+participant "UoW" as UnitOfWork
+participant "RideDao" as RideDAO
+participant "UserDao" as UserDAO
+database "Database" as DB
+
+== CONCURRENCY SCENARIO: Both operations start simultaneously ==
+
+par Rider cancels ride (Thread 1)
+    Rider -> RiderAPI : POST /rider/rides/123/cancel
+    activate RiderAPI
+    RiderAPI -> RiderService : cancelRide(riderId, 123)
+    activate RiderService
+    
+    RiderService -> UnitOfWork : start()
+    activate UnitOfWork
+    UnitOfWork -> DB : BEGIN TRANSACTION
+    activate DB
+    UnitOfWork <-- DB
+    deactivate DB
+    RiderService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    RiderService -> RiderService : findRiderById(conn, riderId)
+    activate RiderService
+    RiderService -> UserDAO : findById(conn, riderId)
+    activate UserDAO
+    UserDAO -> DB : SELECT * FROM users WHERE user_id = ?
+    activate DB
+    UserDAO <-- DB : User row
+    deactivate DB
+    RiderService <-- UserDAO : Rider object
+    deactivate UserDAO
+    RiderService <-- RiderService
+    deactivate RiderService
+    
+    RiderService -> RideDAO : findById(123)
+    activate RideDAO
+    RideDAO -> DB : SELECT * FROM rides WHERE ride_id = 123
+    activate DB
+    note over DB : **BOTH THREADS READ SAME VERSION**\nversion=1, status=REQUESTED
+    RideDAO <-- DB : Ride(version=1, status=REQUESTED)
+    deactivate DB
+    RiderService <-- RideDAO : Ride object
+    deactivate RideDAO
+    
+    RiderService -> RideModel : cancel(rider)
+    activate RideModel
+    RideModel -> RideModel : canTransitOrFail(CANCELLED)
+    RideModel -> RideModel : status = CANCELLED
+    RideModel -> UnitOfWork : registerDirty(ride)
+    activate UnitOfWork
+    UnitOfWork --> RideModel
+    deactivate UnitOfWork
+    RideModel --> RiderService
+    deactivate RideModel
+    
+    RiderService -> UnitOfWork : commit()
+    activate UnitOfWork
+    UnitOfWork -> RideDAO : update(ride)
+    activate RideDAO
+    RideDAO -> DB : UPDATE rides SET status='CANCELLED', version=version+1 WHERE ride_id=123 AND version=1
+    activate DB
+    note over DB : **THREAD 1 COMMITS FIRST**\nVersion check: 1=1 ✓ (SUCCESS)
+    RideDAO <-- DB : 1 row updated (SUCCESS)
+    deactivate DB
+    UnitOfWork <-- RideDAO
+    deactivate RideDAO
+    
+    UnitOfWork -> DB : COMMIT TRANSACTION
+    activate DB
+    UnitOfWork <-- DB
+    deactivate DB
+    RiderService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    RiderAPI <-- RiderService : Ride(status=CANCELLED)
+    deactivate RiderService
+    Rider <-- RiderAPI : 200 OK - Ride cancelled
+    deactivate RiderAPI
+
+else Driver accepts ride (Thread 2 - CONCURRENT)
+    Driver -> DriverAPI : POST /driver/rides/123/accept
+    activate DriverAPI
+    DriverAPI -> DriverService : accept(123, driverId)
+    activate DriverService
+    
+    DriverService -> UnitOfWork : start()
+    activate UnitOfWork
+    UnitOfWork -> DB : BEGIN TRANSACTION
+    activate DB
+    UnitOfWork <-- DB
+    deactivate DB
+    DriverService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    DriverService -> DriverService : findRideById(conn, 123)
+    activate DriverService
+    DriverService -> RideDAO : findById(123)
+    activate RideDAO
+    RideDAO -> DB : SELECT * FROM rides WHERE ride_id = 123
+    activate DB
+    note over DB : **THREAD 2 READS STALE DATA**\nStill sees version=1, status=REQUESTED
+    RideDAO <-- DB : Ride(version=1, status=REQUESTED)
+    deactivate DB
+    DriverService <-- RideDAO : Ride object
+    deactivate RideDAO
+    DriverService <-- DriverService
+    deactivate DriverService
+    
+    DriverService -> DriverService : findDriverById(conn, driverId, SCHEDULE)
+    activate DriverService
+    DriverService -> UserDAO : findById(conn, driverId, SCHEDULE)
+    activate UserDAO
+    UserDAO -> DB : SELECT * FROM users WHERE user_id = ?
+    activate DB
+    UserDAO <-- DB : User row
+    deactivate DB
+    DriverService <-- UserDAO : Driver object
+    deactivate UserDAO
+    DriverService <-- DriverService
+    deactivate DriverService
+    
+    DriverService -> DriverModel : acceptRide(ride)
+    activate DriverModel
+    DriverModel -> DriverModel : canSeeRide(ride) - check schedule
+    DriverModel -> RideModel : acceptByDriver(driver)
+    activate RideModel
+    RideModel -> RideModel : canTransitOrFail(ACCEPTED)
+    RideModel -> RideModel : driver = this, status = ACCEPTED
+    RideModel -> UnitOfWork : registerDirty(ride)
+    activate UnitOfWork
+    RideModel <-- UnitOfWork
+    deactivate UnitOfWork
+    RideModel --> DriverModel
+    deactivate RideModel
+    DriverModel --> DriverService
+    deactivate DriverModel
+    
+    DriverService -> UnitOfWork : commit()
+    activate UnitOfWork
+    UnitOfWork -> RideDAO : update(ride)
+    activate RideDAO
+    RideDAO -> DB : UPDATE rides SET status='ACCEPTED', driver_user_id=?, version=version+1 WHERE ride_id=123 AND version=1
+    activate DB
+    note over DB : **THREAD 2 COMMITS SECOND**\nVersion check: 1≠2 ✗ (FAILURE!)
+    RideDAO <-- DB : 0 rows updated (FAILURE - version mismatch!)
+    deactivate DB
+    RideDAO -> RideDAO : throw VersionMismatchedException
+    RideDAO --> UnitOfWork : VersionMismatchedException
+    deactivate RideDAO
+    
+    UnitOfWork -> DB : ROLLBACK TRANSACTION
+    activate DB
+    UnitOfWork <-- DB
+    deactivate DB
+    DriverService <-- UnitOfWork : VersionMismatchedException
+    deactivate UnitOfWork
+    
+    DriverService -> DriverService : catch VersionMismatchedException
+    DriverService -> DriverService : throw InvalidRideStateException("Ride version mismatch")
+    DriverAPI <-- DriverService : InvalidRideStateException
+    deactivate DriverService
+    Driver <-- DriverAPI : 409 Conflict - "Ride version mismatch"
+    deactivate DriverAPI
+
+end
+
+== CONCURRENCY RESOLUTION ==
+note over Rider, Driver
+**OPTIMISTIC LOCKING SUCCESS:**
+✓ Thread 1 (Rider) commits first - ride becomes CANCELLED
+✗ Thread 2 (Driver) fails with version mismatch - rollback occurs
+✓ No inconsistent state: ride cannot be both CANCELLED and ACCEPTED
+✓ Race condition prevented by optimistic locking mechanism
+end note
+
+@enduml

@@ -1,0 +1,229 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+'Concurrency Issue 2: Concurrent Wallet Top-up and Payment Deduction
+'Shows how pessimistic locking prevents inconsistent wallet balance
+
+autonumber
+
+actor "Rider" as Rider
+actor "Driver" as Driver
+participant "WalletResource" as WalletAPI
+participant "DriverRideResource" as DriverAPI
+participant "WalletService" as WalletService
+participant "DriverRideService" as DriverService
+participant "Wallet" as WalletModel
+participant "Ride" as RideModel
+participant "UoW" as UnitOfWork
+participant "WalletDao" as WalletDAO
+participant "UserDao" as UserDAO
+participant "RideDao" as RideDAO
+database "Database" as DB
+
+== CONCURRENCY SCENARIO: Both operations start simultaneously ==
+
+par Rider tops up wallet (Thread 1)
+    Rider -> WalletAPI : POST /wallet/credit (amount=5000)
+    activate WalletAPI
+    WalletAPI -> WalletService : creditWallet(userId, 5000)
+    activate WalletService
+    
+    WalletService -> UnitOfWork : start()
+    activate UnitOfWork
+    UnitOfWork -> DB : BEGIN TRANSACTION
+    activate DB
+    UnitOfWork <-- DB
+    deactivate DB
+    WalletService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    WalletService -> UserDAO : findById(conn, userId)
+    activate UserDAO
+    UserDAO -> DB : SELECT * FROM users WHERE user_id = ?
+    activate DB
+    UserDAO <-- DB : User row
+    deactivate DB
+    WalletService <-- UserDAO : User object
+    deactivate UserDAO
+    
+    WalletService -> WalletDAO : findByUserIdForUpdate(userId)
+    activate WalletDAO
+    WalletDAO -> DB : SELECT * FROM wallets WHERE user_id = ? FOR UPDATE
+    activate DB
+    note over DB : **THREAD 1 ACQUIRES PESSIMISTIC LOCK**\nDatabase row locked: wallets.user_id = riderId
+    WalletDAO <-- DB : Wallet(balance=10000, version=1)
+    deactivate DB
+    WalletService <-- WalletDAO : Wallet object
+    deactivate WalletDAO
+    
+    WalletService -> WalletModel : credit(5000)
+    activate WalletModel
+    WalletModel -> WalletModel : balanceCents += 5000 (now 15000)
+    WalletModel -> UnitOfWork : registerDirty(wallet)
+    activate UnitOfWork
+    WalletModel <-- UnitOfWork
+    deactivate UnitOfWork
+    WalletModel --> WalletService
+    deactivate WalletModel
+    
+    ' Thread 1 continues while Thread 2 waits
+    note over WalletService : **THREAD 1 PROCESSING**\nThread 2 is blocked waiting for lock
+    
+    WalletService -> UnitOfWork : commit()
+    activate UnitOfWork
+    UnitOfWork -> WalletDAO : update(wallet)
+    activate WalletDAO
+    WalletDAO -> DB : UPDATE wallets SET balance_cents=15000, version=version+1 WHERE user_id=? AND version=1
+    activate DB
+    note over DB : **OPTIMISTIC LOCK CHECK**\nVersion check: 1=1 ✓ (SUCCESS)
+    WalletDAO <-- DB : 1 row updated (SUCCESS)
+    deactivate DB
+    UnitOfWork <-- WalletDAO
+    deactivate WalletDAO
+    
+    UnitOfWork -> DB : COMMIT TRANSACTION
+    activate DB
+    note over DB : **CRITICAL POINT: THREAD 1 COMMITS**\nPessimistic lock on rider wallet RELEASED
+    UnitOfWork <-- DB
+    deactivate DB
+    WalletService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    WalletAPI <-- WalletService : Wallet(balance=15000)
+    deactivate WalletService
+    Rider <-- WalletAPI : 200 OK - Wallet credited
+    deactivate WalletAPI
+    
+    note over DriverService, WalletDAO : **THREAD 2 NOW UNBLOCKED**\nLock released, Thread 2 can acquire lock and proceed
+
+else Driver completes ride (Thread 2 - CONCURRENT)
+    Driver -> DriverAPI : POST /driver/rides/123/complete
+    activate DriverAPI
+    DriverAPI -> DriverService : completeRide(123, driverId)
+    activate DriverService
+    
+    DriverService -> UnitOfWork : start()
+    activate UnitOfWork
+    UnitOfWork -> DB : BEGIN TRANSACTION
+    activate DB
+    UnitOfWork <-- DB
+    deactivate DB
+    DriverService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    ' Load ride and participants
+    DriverService -> DriverService : findRideById(123)
+    activate DriverService
+    DriverService -> RideDAO : findById(123)
+    activate RideDAO
+    RideDAO -> DB : SELECT * FROM rides WHERE ride_id = 123
+    activate DB
+    RideDAO <-- DB : Ride row
+    deactivate DB
+    DriverService <-- RideDAO : Ride object
+    deactivate RideDAO
+    DriverService <-- DriverService
+    deactivate DriverService
+    
+    DriverService -> RideModel : complete(driver)
+    activate RideModel
+    RideModel -> RideModel : canTransitOrFail(COMPLETED)
+    RideModel -> RideModel : status = COMPLETED
+    RideModel -> UnitOfWork : registerDirty(ride)
+    activate UnitOfWork
+    RideModel <-- UnitOfWork
+    deactivate UnitOfWork
+    RideModel --> DriverService
+    deactivate RideModel
+    
+    DriverService -> WalletDAO : findByUserIdForUpdate(riderId)
+    activate WalletDAO
+    WalletDAO -> DB : SELECT * FROM wallets WHERE user_id = ? FOR UPDATE
+    activate DB
+    note over DB : **THREAD 2 BLOCKED - WAITING FOR LOCK**\nDatabase row locked by Thread 1: wallets.user_id = riderId
+    note over DB : **WAITING...** (Thread 2 blocked until Thread 1 commits)
+    WalletDAO <-- DB : Wallet(balance=15000, version=2)
+    deactivate DB
+    note over WalletDAO : **THREAD 2 ACQUIRES LOCK**\nDatabase row now locked by Thread 2
+    DriverService <-- WalletDAO : Wallet object
+    deactivate WalletDAO
+    
+    DriverService -> WalletModel : debitIfEnough(ridePrice=3000)
+    activate WalletModel
+    WalletModel -> WalletModel : balanceCents -= 3000 (now 12000)
+    WalletModel -> UnitOfWork : registerDirty(wallet)
+    activate UnitOfWork
+    WalletModel <-- UnitOfWork
+    deactivate UnitOfWork
+    WalletModel --> DriverService
+    deactivate WalletModel
+    
+    ' Credit driver's wallet (no lock needed)
+    DriverService -> WalletDAO : findByUserId(driverId)
+    activate WalletDAO
+    WalletDAO -> DB : SELECT * FROM wallets WHERE user_id = ?
+    activate DB
+    WalletDAO <-- DB : Driver wallet
+    deactivate DB
+    DriverService <-- WalletDAO : Driver wallet
+    deactivate WalletDAO
+    
+    DriverService -> WalletModel : credit(3000)
+    activate WalletModel
+    WalletModel -> WalletModel : balanceCents += 3000
+    WalletModel -> UnitOfWork : registerDirty(wallet)
+    activate UnitOfWork
+    WalletModel <-- UnitOfWork
+    deactivate UnitOfWork
+    WalletModel --> DriverService
+    deactivate WalletModel
+    
+    DriverService -> UnitOfWork : commit()
+    activate UnitOfWork
+    UnitOfWork -> WalletDAO : update(riderWallet)
+    activate WalletDAO
+    WalletDAO -> DB : UPDATE wallets SET balance_cents=12000, version=version+1 WHERE user_id=? AND version=2
+    activate DB
+    note over DB : **OPTIMISTIC LOCK CHECK**\nVersion check: 2=2 ✓ (SUCCESS)
+    WalletDAO <-- DB : 1 row updated (SUCCESS)
+    deactivate DB
+    UnitOfWork <-- WalletDAO
+    deactivate WalletDAO
+    
+    UnitOfWork -> WalletDAO : update(driverWallet)
+    activate WalletDAO
+    WalletDAO -> DB : UPDATE wallets SET balance_cents=?, version=version+1 WHERE user_id=? AND version=?
+    activate DB
+    note over DB : **OPTIMISTIC LOCK CHECK**\nVersion check: driver version ✓ (SUCCESS)
+    WalletDAO <-- DB : 1 row updated (SUCCESS)
+    deactivate DB
+    UnitOfWork <-- WalletDAO
+    deactivate WalletDAO
+    
+    UnitOfWork -> DB : COMMIT TRANSACTION
+    activate DB
+    note over DB : **THREAD 2 COMMITS - LOCK RELEASED**\nPessimistic lock on rider wallet RELEASED
+    UnitOfWork <-- DB
+    deactivate DB
+    DriverService <-- UnitOfWork
+    deactivate UnitOfWork
+    
+    DriverAPI <-- DriverService : Ride(status=COMPLETED)
+    deactivate DriverService
+    Driver <-- DriverAPI : 200 OK - Ride completed
+    deactivate DriverAPI
+
+end
+
+== CONCURRENCY RESOLUTION ==
+note over Rider, Driver
+**HYBRID CONCURRENCY MECHANISM SUCCESS:**
+✓ **Pessimistic Locking**: Thread 1 acquires lock first, Thread 2 waits
+✓ **Optimistic Locking**: Version checks ensure no lost updates
+  - Thread 1: version 1→2 (10000 → 15000)
+  - Thread 2: version 2→3 (15000 → 12000)
+✓ Final rider balance: 12000 (correct: 10000 + 5000 - 3000)
+✓ Serialized access + version checking prevents race conditions
+✓ No lost updates or inconsistent balance
+end note
+
+@enduml
