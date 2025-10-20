@@ -3,10 +3,8 @@ package com.unimelb.swen90007.reactexampleapi.dao;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DuplicateException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
-import com.unimelb.swen90007.reactexampleapi.model.Ride;
-import com.unimelb.swen90007.reactexampleapi.model.Rider;
+import com.unimelb.swen90007.reactexampleapi.model.*;
 import com.unimelb.swen90007.reactexampleapi.model.Driver;
-import com.unimelb.swen90007.reactexampleapi.model.User;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidUserException;
@@ -131,6 +129,230 @@ public class PostgresRideDao extends Dao implements RideDao {
         """;
         return queryMany(conn, sql, ps -> ps.setInt(1, driverId));
     }
+
+
+
+    @Override
+    public List<Ride> findRiderHistoryWithPayment(Connection conn, int riderId) throws DaoException {
+        final String sql = """
+        SELECT
+            r.ride_id,
+            r.status,
+            r.scheduled_at,
+            r.pickup_postcode,
+            r.drop_postcode,
+            r.price_cents,
+            r.version AS ride_version,
+
+            -- Rider info
+            rider.user_id AS rider_user_id,
+            rider.user_name AS rider_name,
+            rider.user_email AS rider_email,
+            rider.user_password AS rider_password_hash,
+            rider.user_role AS rider_role,
+            rider.version AS rider_version,
+
+            -- Driver info
+            driver.user_id AS driver_user_id,
+            driver.user_name AS driver_name,
+            driver.user_email AS driver_email,
+            driver.user_password AS driver_password_hash,
+            driver.user_role AS driver_role,
+            driver.version AS driver_version,
+
+            -- Payment info
+            p.payment_record_id,
+            p.amount_cents AS fare_paid_cents,
+            p.payment_timestamp,
+            p.version AS pr_version
+
+        FROM %s.rides r
+        JOIN %s.users rider ON r.rider_user_id = rider.user_id
+        LEFT JOIN %s.users driver ON r.driver_user_id = driver.user_id
+        LEFT JOIN %s.payment_records p ON r.ride_id = p.ride_id
+        WHERE r.rider_user_id = ?
+        ORDER BY r.created_at DESC
+        """.formatted(schema, schema, schema, schema);
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, riderId);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Ride> rides = new ArrayList<>();
+
+                while (rs.next()) {
+                    try {
+                        Rider rider = (Rider) User.of(
+                                rs.getInt("rider_user_id"),
+                                rs.getString("rider_name"),
+                                rs.getString("rider_email"),
+                                rs.getString("rider_password_hash"),
+                                User.Role.valueOf(rs.getString("rider_role")),
+                                rs.getInt("rider_version")
+                        );
+
+                        Driver driver = null;
+                        Integer driverId = rs.getObject("driver_user_id", Integer.class);
+                        if (driverId != null) {
+                            driver = (Driver) User.of(
+                                    driverId,
+                                    rs.getString("driver_name"),
+                                    rs.getString("driver_email"),
+                                    rs.getString("driver_password_hash"),
+                                    User.Role.valueOf(rs.getString("driver_role")),
+                                    rs.getInt("driver_version")
+                            );
+                        }
+
+                        Ride ride = new Ride(
+                                rs.getInt("ride_id"),
+                                rider,
+                                driver,
+                                rs.getString("pickup_postcode"),
+                                rs.getString("drop_postcode"),
+                                rs.getTimestamp("scheduled_at").toInstant(),
+                                rs.getInt("price_cents"),
+                                Ride.Status.valueOf(rs.getString("status")),
+                                rs.getInt("ride_version")
+                        );
+
+                        Integer prId = rs.getObject("payment_record_id", Integer.class);
+                        Timestamp ts = rs.getTimestamp("payment_timestamp");
+                        if (prId != null && ts != null) {
+                            PaymentRecord pr = new PaymentRecord(
+                                    prId,
+                                    ride,
+                                    ts.toInstant(),
+                                    rs.getInt("fare_paid_cents"),
+                                    rs.getInt("pr_version")
+                            );
+                            ride.setPaymentRecord(pr);
+                        }
+
+                        rides.add(ride);
+                    } catch (InvalidRideException | InvalidPostcodeException | InvalidUserException e) {
+                        throw new DaoException("Failed to map ride history row", e);
+                    }
+                }
+                return rides;
+            }
+        } catch (SQLException e) {
+            throw new DaoException("findRiderHistoryWithPayment SQL failed: " + e.getMessage(), e);
+        }
+    }
+
+
+
+
+    @Override
+    public List<Ride> findDriverHistoryWithPayment(Connection conn, int driverId) throws DaoException {
+        final String sql = """
+        SELECT
+            r.ride_id,
+            r.status,
+            r.scheduled_at,
+            r.pickup_postcode,
+            r.drop_postcode,
+            r.price_cents,
+            r.version AS ride_version,
+
+            -- Driver info
+            driver.user_id AS driver_user_id,
+            driver.user_name AS driver_name,
+            driver.user_email AS driver_email,
+            driver.user_password AS driver_password_hash,
+            driver.user_role AS driver_role,
+            driver.version AS driver_version,
+
+            -- Rider info
+            rider.user_id AS rider_user_id,
+            rider.user_name AS rider_name,
+            rider.user_email AS rider_email,
+            rider.user_password AS rider_password_hash,
+            rider.user_role AS rider_role,
+            rider.version AS rider_version,
+
+            -- Payment info
+            p.payment_record_id,
+            p.amount_cents AS fare_received_cents,
+            p.payment_timestamp,
+            p.version AS pr_version
+
+        FROM %s.rides r
+        JOIN %s.users driver ON r.driver_user_id = driver.user_id
+        LEFT JOIN %s.users rider ON r.rider_user_id = rider.user_id
+        LEFT JOIN %s.payment_records p ON r.ride_id = p.ride_id
+        WHERE r.driver_user_id = ?
+        ORDER BY r.created_at DESC
+        """.formatted(schema, schema, schema, schema);
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, driverId);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Ride> rides = new ArrayList<>();
+
+                while (rs.next()) {
+                    try {
+                        Driver driver = (Driver) User.of(
+                                rs.getInt("driver_user_id"),
+                                rs.getString("driver_name"),
+                                rs.getString("driver_email"),
+                                rs.getString("driver_password_hash"),
+                                User.Role.valueOf(rs.getString("driver_role")),
+                                rs.getInt("driver_version")
+                        );
+
+                        Rider rider = null;
+                        Integer riderId = rs.getObject("rider_user_id", Integer.class);
+                        if (riderId != null) {
+                            rider = (Rider) User.of(
+                                    riderId,
+                                    rs.getString("rider_name"),
+                                    rs.getString("rider_email"),
+                                    rs.getString("rider_password_hash"),
+                                    User.Role.valueOf(rs.getString("rider_role")),
+                                    rs.getInt("rider_version")
+                            );
+                        }
+
+                        Ride ride = new Ride(
+                                rs.getInt("ride_id"),
+                                rider,
+                                driver,
+                                rs.getString("pickup_postcode"),
+                                rs.getString("drop_postcode"),
+                                rs.getTimestamp("scheduled_at").toInstant(),
+                                rs.getInt("price_cents"),
+                                Ride.Status.valueOf(rs.getString("status")),
+                                rs.getInt("ride_version")
+                        );
+
+                        Integer prId = rs.getObject("payment_record_id", Integer.class);
+                        Timestamp ts = rs.getTimestamp("payment_timestamp");
+                        if (prId != null && ts != null) {
+                            PaymentRecord pr = new PaymentRecord(
+                                    prId,
+                                    ride,
+                                    ts.toInstant(),
+                                    rs.getInt("fare_received_cents"),
+                                    rs.getInt("pr_version")
+                            );
+                            ride.setPaymentRecord(pr);
+                        }
+
+                        rides.add(ride);
+                    } catch (InvalidRideException | InvalidPostcodeException | InvalidUserException e) {
+                        throw new DaoException("Failed to map driver ride history row", e);
+                    }
+                }
+                return rides;
+            }
+        } catch (SQLException e) {
+            throw new DaoException("findDriverHistoryWithPayment SQL failed: " + e.getMessage(), e);
+        }
+    }
+
+
+
 
     @Override
     public void update(Connection conn, Ride ride) throws DaoException, VersionMismatchedException {

@@ -21,6 +21,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Rider-side ride operations.
@@ -118,8 +120,8 @@ public class RiderRideResource extends BaseResource {
     private void handleHistory(HttpServletRequest req, HttpServletResponse resp) throws IOException{
         try {
             Rider rider = getCurrentRiderOrFail(resp);
-            var items = rideService.getRideHistory(rider.getId());
-            writeJson(resp, 200, java.util.Map.of("items", items));
+            List<Ride> history = rideService.getRideHistory(rider.getId());
+            writeJson(resp, 200, Map.of("items", history));
         } catch (UnauthorizedException e) {
             unauthorized(resp, e.getMessage());
         } catch (UserNotFoundException | ForbiddenException e) {

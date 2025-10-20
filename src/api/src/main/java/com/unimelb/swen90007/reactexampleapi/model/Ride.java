@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.unimelb.swen90007.reactexampleapi.dao.PaymentRecordDao;
 import com.unimelb.swen90007.reactexampleapi.dao.UnitOfWork;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.DaoException;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidPostcodeException;
@@ -26,7 +25,7 @@ public class Ride {
     private final int priceCents;
     private Status status;
     private int version;
-    // private PaymentRecord paymentRecord;
+    private PaymentRecord paymentRecord;
 
     // Allowed state transitions
     private static final Map<Status, Set<Status>> ALLOWED = new EnumMap<>(Status.class);
@@ -144,7 +143,16 @@ public class Ride {
     public int getVersion() { return version; }
 
     public void setId(int id) { this.id = id; }
-    
+    public PaymentRecord getPaymentRecord() {
+        return paymentRecord;
+    }
+
+    public void setPaymentRecord(PaymentRecord record) {
+        this.paymentRecord = record;
+    }
+
+
+
     /**
      * Get the payment record for this ride .
      * Returns null if no payment record exists (ride not completed).
