@@ -47,8 +47,8 @@ export default function RideHistoryPage() {
                     dropPostcode: item.dropPostcode,
                     // Map rider-side payment fields
                     priceCents: typeof item.priceCents === 'number' ? item.priceCents : item.farePaidCents,
-                    paidAt: item.paidAt ?? item.paymentTimestamp,
-                    driverName: item.driverName
+                    paidAt: item.paymentRecord?.paymentTimestamp ?? null,
+                    driverName: item.driver?.name ?? '',
                 }));
                 setRides(normalized);
             } else {

@@ -11,11 +11,4 @@ public interface PaymentRecordDao extends DaoInterface<PaymentRecord> {
         return PostgresPaymentRecordDao.getInstance();
     }
 
-    List<PaymentRecord> findByRideId(Connection conn, int rideId) throws DaoException;
-    
-    /**
-     * Find payment records for a specific user (rider or driver).
-     * For ride history functionality - retrieves all payments associated with user's rides.
-     */
-    List<PaymentRecord> findByUserId(Connection conn, int userId) throws DaoException;
 }

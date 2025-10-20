@@ -49,9 +49,9 @@ export default function RideHistoryPage() {
                     dropPostcode: item.dropPostcode,
                     // Prefer priceCents if already present; otherwise map fareReceivedCents
                     priceCents: typeof item.priceCents === 'number' ? item.priceCents : item.fareReceivedCents,
-                    riderName: item.riderName,
+                    riderName: item.rider?.name ?? '',
                     // Map paymentTimestamp to paidAt if provided
-                    paidAt: item.paidAt ?? item.paymentTimestamp
+                    paidAt: item.paymentRecord?.paymentTimestamp ?? null
                 }));
                 setRides(normalized);
             } else {

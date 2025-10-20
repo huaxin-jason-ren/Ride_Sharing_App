@@ -95,7 +95,7 @@ public class RiderRideService {
         }
     }
 
-    public List<Map<String, Object>> getRideHistory(int riderId)
+    public List<Ride> getRideHistory(int riderId)
             throws InternalServiceException, UserNotFoundException {
         try {
             UnitOfWork.start();
@@ -104,8 +104,8 @@ public class RiderRideService {
             //  check user exist and is rider
             findRiderById(conn, riderId);
 
-            List<Map<String, Object>> items =
-                    PostgresPaymentRecordDao.getInstance().findRiderHistoryWithPayment(conn, riderId);
+            List<Ride> items =
+                    PostgresRideDao.getInstance().findRiderHistoryWithPayment(conn, riderId);
 
             UnitOfWork.commit();
             return items;

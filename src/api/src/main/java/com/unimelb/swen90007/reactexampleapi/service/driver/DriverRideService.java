@@ -125,7 +125,8 @@ public class DriverRideService {
             driverWallet.credit(ridePrice);        // Credit to driver
             
             // Create payment record
-            PaymentRecord.create(ride.getId(), ridePrice);
+            PaymentRecord pr = PaymentRecord.create(ride, ride.getPriceCents());
+            ride.setPaymentRecord(pr);
             
             UnitOfWork.commit();
             return ride;
@@ -162,15 +163,15 @@ public class DriverRideService {
         }
     }
 
-    public List<Map<String, Object>> getRideHistory(int driverId)
+    public List<Ride> getRideHistory(int driverId)
             throws InternalServiceException, UserNotFoundException {
         try {
             UnitOfWork.start();
             Connection conn = UnitOfWork.getConnection();
 
             findDriverById(conn, driverId);
-            List<Map<String, Object>> items =
-                    PostgresPaymentRecordDao.getInstance().findDriverHistoryWithPayment(conn, driverId);
+            List<Ride> items =
+                   PostgresRideDao.getInstance().findDriverHistoryWithPayment(conn, driverId);
 
             UnitOfWork.commit();
             return items;

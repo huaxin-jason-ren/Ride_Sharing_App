@@ -6,7 +6,6 @@ import com.unimelb.swen90007.reactexampleapi.api.context_listener.UserServiceCon
 import com.unimelb.swen90007.reactexampleapi.api.exception.ForbiddenException;
 import com.unimelb.swen90007.reactexampleapi.api.exception.UnauthorizedException;
 import com.unimelb.swen90007.reactexampleapi.dao.exception.ActiveRideException;
-import com.unimelb.swen90007.reactexampleapi.dao.exception.VersionMismatchedException;
 import com.unimelb.swen90007.reactexampleapi.model.Driver;
 import com.unimelb.swen90007.reactexampleapi.model.Ride;
 import com.unimelb.swen90007.reactexampleapi.model.exception.InvalidRideStateException;
@@ -203,8 +202,9 @@ public class DriverRideResource extends BaseResource {
     private void handleHistory(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
             Driver driver = getCurrentDriverOrFail(resp);
-            List<Map<String, Object>> history = driverService.getRideHistory(driver.getId());
+            List<Ride> history = driverService.getRideHistory(driver.getId());
             writeJson(resp, 200, Map.of("items", history));
+
         } catch (UnauthorizedException e) {
             unauthorized(resp, e.getMessage());
         } catch (UserNotFoundException | ForbiddenException e) {

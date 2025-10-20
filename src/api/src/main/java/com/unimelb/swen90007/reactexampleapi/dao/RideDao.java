@@ -18,5 +18,8 @@ public interface RideDao extends DaoInterface<Ride> {
     List<Ride> findAvailable(Connection conn) throws DaoException;
     List<Ride> findByRiderId(Connection conn, int riderId) throws DaoException;
     List<Ride> findByDriverId(Connection conn, int driverId) throws DaoException;
+    List<Ride> findRiderHistoryWithPayment(Connection conn, int riderId) throws DaoException;
+    List<Ride> findDriverHistoryWithPayment(Connection conn, int driverId) throws DaoException;
+
 }
 
