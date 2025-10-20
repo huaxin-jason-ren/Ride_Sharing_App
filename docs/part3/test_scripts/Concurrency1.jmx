@@ -7,33 +7,33 @@
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
         <collectionProp name="Arguments.arguments">
           <elementProp name="HOST" elementType="Argument">
-            <stringProp name="Argument.value">localhost</stringProp>
+            <stringProp name="Argument.value">swen90007-react-example-api-tomh.onrender.com</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
             <stringProp name="Argument.name">HOST</stringProp>
           </elementProp>
           <elementProp name="PORT" elementType="Argument">
-            <stringProp name="Argument.value">8083</stringProp>
+            <stringProp name="Argument.value"></stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
             <stringProp name="Argument.name">PORT</stringProp>
           </elementProp>
           <elementProp name="PROTOCOL" elementType="Argument">
-            <stringProp name="Argument.value">http</stringProp>
+            <stringProp name="Argument.value">https</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
             <stringProp name="Argument.name">PROTOCOL</stringProp>
           </elementProp>
           <elementProp name="BASE" elementType="Argument">
-            <stringProp name="Argument.value">/react_example_api_war_exploded</stringProp>
+            <stringProp name="Argument.value">/react-example-api</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
             <stringProp name="Argument.name">BASE</stringProp>
           </elementProp>
           <elementProp name="DRIVER_FILE" elementType="Argument">
             <stringProp name="Argument.name">DRIVER_FILE</stringProp>
-            <stringProp name="Argument.value">/Users/siyuanluo/Downloads/drivers.csv</stringProp>
+            <stringProp name="Argument.value">./user_data/drivers.csv</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="RIDER_FILE" elementType="Argument">
             <stringProp name="Argument.name">RIDER_FILE</stringProp>
-            <stringProp name="Argument.value">/Users/siyuanluo/Downloads/riders.csv</stringProp>
+            <stringProp name="Argument.value">./user_data/riders.csv</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
         </collectionProp>
@@ -50,7 +50,7 @@
         <stringProp name="HTTPSampler.implementation"></stringProp>
       </ConfigTestElement>
       <hashTree/>
-      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager">
+      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
         <collectionProp name="HeaderManager.headers">
           <elementProp name="Content-Type" elementType="Header">
             <stringProp name="Header.name">Content-Type</stringProp>
@@ -59,7 +59,7 @@
         </collectionProp>
       </HeaderManager>
       <hashTree/>
-      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="setUp: Riders create rides (10)">
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="setUp: Riders create rides (10)" enabled="true">
         <intProp name="ThreadGroup.num_threads">10</intProp>
         <intProp name="ThreadGroup.ramp_time">5</intProp>
         <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
@@ -70,7 +70,7 @@
         </elementProp>
       </SetupThreadGroup>
       <hashTree>
-        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="JSR223 Sampler">
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="JSR223 Sampler" enabled="true">
           <stringProp name="cacheKey">true</stringProp>
           <stringProp name="filename"></stringProp>
           <stringProp name="parameters"></stringProp>
@@ -100,7 +100,7 @@ props.remove(&apos;drivers.ready&apos;)
           <stringProp name="scriptLanguage">groovy</stringProp>
         </JSR223Sampler>
         <hashTree/>
-        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV - riders.csv">
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV - riders.csv" enabled="true">
           <stringProp name="filename">${RIDER_FILE}</stringProp>
           <stringProp name="fileEncoding">UTF-8</stringProp>
           <stringProp name="variableNames"></stringProp>
@@ -112,7 +112,7 @@ props.remove(&apos;drivers.ready&apos;)
           <boolProp name="ignoreFirstLine">false</boolProp>
         </CSVDataSet>
         <hashTree/>
-        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Rider Login">
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Rider Login" enabled="true">
           <stringProp name="HTTPSampler.path">${BASE}/auth/login</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
@@ -127,7 +127,7 @@ props.remove(&apos;drivers.ready&apos;)
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract token (Groovy)">
+          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract token (Groovy)" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="script">import groovy.json.JsonSlurper
 def json = new JsonSlurper().parseText(prev.getResponseDataAsString())
@@ -161,7 +161,7 @@ if (riderName) props.put(&apos;riderToken_&apos; + riderName, t)
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Auth (rider)">
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Auth (rider)" enabled="true">
             <collectionProp name="HeaderManager.headers">
               <elementProp name="" elementType="Header">
                 <stringProp name="Header.name">Authorization</stringProp>
@@ -194,7 +194,7 @@ if (riderName) props.put(&apos;riderToken_&apos; + riderName, t)
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Auth (rider)">
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Auth (rider)" enabled="true">
             <collectionProp name="HeaderManager.headers">
               <elementProp name="" elementType="Header">
                 <stringProp name="Header.name">Authorization</stringProp>
@@ -207,7 +207,7 @@ if (riderName) props.put(&apos;riderToken_&apos; + riderName, t)
             </collectionProp>
           </HeaderManager>
           <hashTree/>
-          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract rideId &amp; store to props">
+          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract rideId &amp; store to props" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="script">import groovy.json.JsonSlurper
 def json = new JsonSlurper().parseText(prev.getResponseDataAsString())
@@ -225,7 +225,7 @@ if (id) props.put(&quot;rideId.idx.&quot; + idx, id as String)
             <stringProp name="cacheKey">false</stringProp>
           </JSR223PostProcessor>
           <hashTree/>
-          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="JSR223 PreProcessor">
+          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="JSR223 PreProcessor" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters"></stringProp>
             <stringProp name="filename"></stringProp>
@@ -247,7 +247,7 @@ while (((props.get(key) ?: &apos;0&apos;) as int) &lt; total &amp;&amp;
           </JSR223PreProcessor>
           <hashTree/>
         </hashTree>
-        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree">
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree" enabled="true">
           <boolProp name="ResultCollector.error_logging">false</boolProp>
           <objProp>
             <name>saveConfig</name>
@@ -296,7 +296,7 @@ while (((props.get(key) ?: &apos;0&apos;) as int) &lt; total &amp;&amp;
         </elementProp>
       </ThreadGroup>
       <hashTree>
-        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV - drivers.csv">
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV - drivers.csv" enabled="true">
           <stringProp name="filename">${DRIVER_FILE}</stringProp>
           <stringProp name="fileEncoding">UTF-8</stringProp>
           <stringProp name="variableNames"></stringProp>
@@ -308,7 +308,7 @@ while (((props.get(key) ?: &apos;0&apos;) as int) &lt; total &amp;&amp;
           <boolProp name="ignoreFirstLine">false</boolProp>
         </CSVDataSet>
         <hashTree/>
-        <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Barrier (drivers 20)">
+        <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Barrier (drivers 20)" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="script">
 // Barrier wait using JMeter props (drivers)
@@ -344,7 +344,7 @@ while ( ((props.get(key) ?: &apos;0&apos;) as int) &lt; total &amp;&amp; (System
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="post processor (driver)">
+          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="post processor (driver)" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="script">import groovy.json.JsonSlurper
 def j = new JsonSlurper().parseText(prev.getResponseDataAsString())
@@ -385,7 +385,7 @@ if ((prev.getResponseCode() as int) == 200) {
             <stringProp name="cacheKey">false</stringProp>
           </JSR223PostProcessor>
           <hashTree/>
-          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Map pair to same rideId">
+          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Map pair to same rideId" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="script">
 def d = ctx.getThreadNum() - 1
@@ -407,7 +407,7 @@ vars.put(&apos;rideId&apos;, props.get(&quot;rideId.${rideIdx}&quot;.toString())
           </HeaderManager>
           <hashTree/>
         </hashTree>
-        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Driver ACCEPT ride">
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Driver ACCEPT ride" enabled="true">
           <stringProp name="HTTPSampler.path">${BASE}/driver/rides/${rideId}/accept</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
@@ -518,7 +518,7 @@ if (!rid) log.error(&quot;[ACCEPT] rideId missing for driver thread &quot; + d)
           <stringProp name="filename"></stringProp>
         </ResultCollector>
         <hashTree/>
-        <ResultCollector guiclass="StatVisualizer" testclass="ResultCollector" testname="Aggregate Report">
+        <ResultCollector guiclass="StatVisualizer" testclass="ResultCollector" testname="Aggregate Report" enabled="true">
           <boolProp name="ResultCollector.error_logging">false</boolProp>
           <objProp>
             <name>saveConfig</name>
@@ -556,7 +556,7 @@ if (!rid) log.error(&quot;[ACCEPT] rideId missing for driver thread &quot; + d)
         </ResultCollector>
         <hashTree/>
       </hashTree>
-      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Riders Cancel (10)">
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Riders Cancel (10)" enabled="true">
         <intProp name="ThreadGroup.num_threads">10</intProp>
         <intProp name="ThreadGroup.ramp_time">5</intProp>
         <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
@@ -567,7 +567,7 @@ if (!rid) log.error(&quot;[ACCEPT] rideId missing for driver thread &quot; + d)
         </elementProp>
       </ThreadGroup>
       <hashTree>
-        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV - riders.csv (cancel)">
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV - riders.csv (cancel)" enabled="true">
           <stringProp name="filename">${RIDER_FILE}</stringProp>
           <stringProp name="fileEncoding">UTF-8</stringProp>
           <stringProp name="variableNames"></stringProp>
@@ -579,7 +579,7 @@ if (!rid) log.error(&quot;[ACCEPT] rideId missing for driver thread &quot; + d)
           <boolProp name="ignoreFirstLine">false</boolProp>
         </CSVDataSet>
         <hashTree/>
-        <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Barrier (riders 10)">
+        <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Barrier (riders 10)" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="script">
 // Barrier wait using JMeter props (riders)
@@ -600,7 +600,7 @@ while ( ((props.get(key) ?: &apos;0&apos;) as int) &lt; total &amp;&amp; (System
           <stringProp name="cacheKey">false</stringProp>
         </JSR223PreProcessor>
         <hashTree/>
-        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Rider Login">
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Rider Login" enabled="true">
           <stringProp name="HTTPSampler.path">${BASE}/auth/login</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
@@ -615,7 +615,7 @@ while ( ((props.get(key) ?: &apos;0&apos;) as int) &lt; total &amp;&amp; (System
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract token (Groovy)">
+          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract token (Groovy)" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="script">import groovy.json.JsonSlurper
 def json = new JsonSlurper().parseText(prev.getResponseDataAsString())
@@ -626,7 +626,7 @@ vars.put(&apos;token&apos;, (json.token ?: json.accessToken ?: &apos;&apos;))
             <stringProp name="cacheKey">false</stringProp>
           </JSR223PostProcessor>
           <hashTree/>
-          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager">
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
             <collectionProp name="HeaderManager.headers">
               <elementProp name="Content-Type" elementType="Header">
                 <stringProp name="Header.name">Content-Type</stringProp>
@@ -645,7 +645,7 @@ vars.put(&apos;token&apos;, (json.token ?: json.accessToken ?: &apos;&apos;))
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="JSR223 PreProcessor">
+          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="JSR223 PreProcessor" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters"></stringProp>
             <stringProp name="filename"></stringProp>
@@ -676,7 +676,7 @@ vars.put(&apos;skip_cancel&apos;, rid ? &apos;0&apos; : &apos;1&apos;)
 </stringProp>
           </JSR223PreProcessor>
           <hashTree/>
-          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Auth (rider cancel)">
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Auth (rider cancel)" enabled="true">
             <collectionProp name="HeaderManager.headers">
               <elementProp name="" elementType="Header">
                 <stringProp name="Header.name">Authorization</stringProp>
@@ -689,7 +689,7 @@ vars.put(&apos;skip_cancel&apos;, rid ? &apos;0&apos; : &apos;1&apos;)
             </collectionProp>
           </HeaderManager>
           <hashTree/>
-          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Allow 200/204">
+          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Allow 200/204" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="script">
 int code = prev.getResponseCode() as int
