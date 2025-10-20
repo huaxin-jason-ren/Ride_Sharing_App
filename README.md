@@ -27,21 +27,18 @@ https://eightam-express.onrender.com/
 
 ### Test Data
 
-**The deployed application includes pre-populated test data for comprehensive testing.**
+**The deployed application includes comprehensive pre-populated test data for all functionality testing.**
 
 📋 **Quick Access:** All test users have password `password123`
 
-**Test Users:**
-- **Sarah Johnson** (`sarah.johnson@email.com`) - Rider with $10,000 balance (sufficient funds)
-- **Michael Chen** (`michael.chen@email.com`) - Rider with $5.00 balance (insufficient funds)  
-- **David Rodriguez** (`david.rodriguez@email.com`) - Driver (no schedule restrictions by default)
+**Test Users (2 total):**
+- **Alice Williams** (`alice.williams@email.com`) - Rider (starts $0, tests all rider functionality)
+- **Elena Martinez** (`elena.martinez@email.com`) - Driver (24/7 available, tests all driver functionality)
 
-📖 **Detailed Documentation:** See [`docs/data-samples/README.md`](docs/data-samples/README.md) for complete test scenarios and step-by-step testing instructions.
-
-**Key Test Scenarios:**
-1. **Successful Ride Request:** Login as Sarah Johnson → Request ride
-2. **Insufficient Funds:** Login as Michael Chen → Attempt ride request (will fail due to insufficent balance)
-3. **Driver Acceptance:** Login as David Rodriguez → View and accept available rides
+📖 **Complete Test Documentation:** See [`docs/data-samples/README.md`](docs/data-samples/README.md) for:
+- User credentials and roles
+- Available test data
+- Business rules and constraints
 ---
 
 ### Team Members
